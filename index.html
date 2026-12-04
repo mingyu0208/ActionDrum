@@ -898,17 +898,18 @@ function ytRateUi(){if(!YS.ready)return;const r=YS.p.getPlaybackRate();$$('#ytSp
 const slotDur=()=>60/metro.bpm/beatLen(doc.sig);
 /* 영상 시간 → 오디오 시계 대응. 작은 흔들림은 걸러내고 큰 차이(탐색·멈춤)는 다시 잡는다 */
 function ytClock(){const a=ac.currentTime,v=YS.p.getCurrentTime(),r=YS.p.getPlaybackRate()||1;
-  if(!YS.map||YS.map.r!==r){YS.map={a0:a,v0:v,r,ok:a+.12};return v}
+  if(!YS.map||YS.map.r!==r){YS.map={a0:a,v0:v,r,ok:a+.35,fresh:a+1.2};return v}
   const vp=YS.map.v0+(a-YS.map.a0)*r,err=v-vp;
-  /* 30ms 넘게 어긋나면(탐색·버퍼링·멈춤) 대응을 새로 잡고 0.12초 동안 안정될 때까지 예약하지 않는다 */
-  if(Math.abs(err)>.03){YS.map={a0:a,v0:v,r,ok:a+.12};YS.next=null;ytCancel();return v}
+  /* 30ms 넘게 어긋나면(탐색·버퍼링·멈춤) 대응을 새로 잡는다. 다시 재생한 직후 유튜브가 시간을 수십 ms 정정하는 경우가 있어
+     0.35초는 예약하지 않고, 이후 1.2초까지는 0.05초 앞까지만 예약해 정정이 오면 취소할 수 있게 한다 */
+  if(Math.abs(err)>.03){YS.map={a0:a,v0:v,r,ok:a+.35,fresh:a+1.2};YS.next=null;ytCancel();return v}
   YS.map.v0+=err*.2;YS.errs.push(err);if(YS.errs.length>500)YS.errs.shift();return YS.map.v0+(a-YS.map.a0)*r}
 function ytTick(){if(!YS.ready||YS.state!==1||!ac)return;const v=ytClock(),r=YS.map.r;if(ac.currentTime<YS.map.ok)return;
   const ab=YS.A!==null&&YS.B!==null;if(ab&&v>=YS.B){YS.p.seekTo(YS.A,true);YS.map=null;YS.next=null;ytCancel();return}
   if(YS.syncAt===null||(!YS.click&&!YS.score))return;
   const sd=slotDur(),g=doc.sig,sp=spOf(g),bl=beatLen(g),nb=doc.bars.length,cs=metro.sub==='beat'?bl:+metro.sub;
   if(YS.next===null)YS.next=Math.ceil((v+.01*r-YS.syncAt)/sd);
-  const horizon=Math.min(v+.15*r,ab?YS.B-.001:Infinity),bus=ytBus(),oc=clickBus,om=master;clickBus=bus.c;master=bus.m;
+  const horizon=Math.min(v+(ac.currentTime<YS.map.fresh?.05:.15)*r,ab?YS.B-.001:Infinity),bus=ytBus(),oc=clickBus,om=master;clickBus=bus.c;master=bus.m;
   try{for(let guard=0;guard<64;guard++){const tv=YS.syncAt+YS.next*sd;if(tv>horizon)break;
     const T=YS.map.a0+(tv-YS.map.v0)/r,k=YS.next,s=((k%sp)+sp)%sp;
     if(T>=ac.currentTime-.002){
