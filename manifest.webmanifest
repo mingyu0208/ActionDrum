@@ -1,0 +1,16 @@
+{
+  "name": "ActionDrum · 드럼 악보 스튜디오",
+  "short_name": "ActionDrum",
+  "description": "드럼 악보를 직접 그리고, 유튜브 영상에 메트로놈을 맞춰 연습하고, 녹음까지 하는 웹앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#15171B",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
