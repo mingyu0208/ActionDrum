@@ -370,6 +370,18 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:26px}
 html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .syncbox{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
 .syncbox .lights{margin:0}
+/* 휴대폰: 유튜브 화면을 줄여 악보가 같은 화면에 보이게 한다.
+   영상 크기는 그대로 두고(유튜브 플레이어 최소 200×200px 규칙) 자주 안 쓰는 설정만 접는다 */
+.yt-more{display:none}
+@media (max-width:760px){
+  .ytbox{gap:10px;padding-bottom:10px}
+  .yt-more{display:inline-flex;align-self:flex-start;min-height:40px}
+  .ytbox:not(.open) .yt-full{display:none!important}
+  .ytbox.has-video:not(.open) .yt-url{display:none}
+  .ytbox:not(.open) .ytctl{gap:8px}
+  .ytbox:not(.open) .syncbox{border:0;padding:0;background:none;gap:8px}
+  .ytbox .vbar{margin-top:4px}
+}
 .chkl{display:inline-flex!important;align-items:center;gap:6px;font-size:13.5px!important;color:var(--fg)!important;margin:0!important;cursor:pointer;min-height:36px}
 .chkl input{width:18px;height:18px;accent-color:var(--accent)}
 #ytTap{min-width:96px}
@@ -540,20 +552,21 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
         <div class="row between small mono"><span id="vTime">0:00.0</span><span id="vStatus" style="font-family:var(--font-body)"></span><span id="vDur">0:00</span></div>
       </div>
       <div class="ytctl">
-        <div><label for="ytUrl">영상 링크</label><div class="urlrow"><input type="text" id="ytUrl" placeholder="https://youtu.be/..." inputmode="url" autocomplete="off"><button id="btnLoad" class="primary">불러오기</button></div>
+        <div class="yt-url"><label for="ytUrl">영상 링크</label><div class="urlrow"><input type="text" id="ytUrl" placeholder="https://youtu.be/..." inputmode="url" autocomplete="off"><button id="btnLoad" class="primary">불러오기</button></div>
           <a id="ytLink" href="#" target="_blank" rel="noopener" class="small" style="color:var(--accent)" hidden>유튜브에서 열기 ↗</a></div>
-        <div><label>재생 · 속도 · 구간 반복</label>
+        <div><label class="yt-full">재생 · 속도 · 구간 반복</label>
           <div class="row"><button id="ytPlayBtn">▶ 재생</button>
             <div class="seg" id="ytSpd" role="group" aria-label="재생 속도"><button data-r="0.5" aria-pressed="false">0.5×</button><button data-r="0.75" aria-pressed="false">0.75×</button><button data-r="1" aria-pressed="true">1×</button></div>
             <div class="seg" role="group" aria-label="구간 반복"><button id="btnA">A</button><button id="btnB">B</button><button id="btnAB0">해제</button></div></div></div>
         <div class="syncbox">
-          <label style="margin:0">메트로놈을 영상에 맞추기</label>
-          <p class="small">영상을 재생하면서 박자에 맞춰 <b>박자 탭</b>을 4번 이상 누르세요 (키보드 <span class="kbd">B</span>). 첫 탭이 마디의 1박이 되고, BPM도 자동으로 맞춰집니다.</p>
+          <label class="yt-full" style="margin:0">메트로놈을 영상에 맞추기</label>
+          <p class="small yt-full">영상을 재생하면서 박자에 맞춰 <b>박자 탭</b>을 4번 이상 누르세요 (키보드 <span class="kbd">B</span>). 첫 탭이 마디의 1박이 되고, BPM도 자동으로 맞춰집니다.</p>
           <div class="row"><button id="ytTap" class="primary">박자 탭</button><button id="btnSync">지금이 1박</button><span class="mono small" id="syncInfo">아직 안 맞춤</span></div>
-          <div class="row"><span class="small">미세 조정</span><div class="seg" role="group" aria-label="1박 위치 미세 조정"><button data-nudge="-50">−50</button><button data-nudge="-10">−10</button><button data-nudge="10">+10</button><button data-nudge="50">+50</button></div><span class="small">ms</span></div>
-          <div class="row"><label class="chkl"><input type="checkbox" id="ytClick" checked> 영상에 맞춰 클릭</label><label class="chkl"><input type="checkbox" id="ytScore"> 악보 소리도 같이</label></div>
+          <div class="row yt-full"><span class="small">미세 조정</span><div class="seg" role="group" aria-label="1박 위치 미세 조정"><button data-nudge="-50">−50</button><button data-nudge="-10">−10</button><button data-nudge="10">+10</button><button data-nudge="50">+50</button></div><span class="small">ms</span></div>
+          <div class="row yt-full"><label class="chkl"><input type="checkbox" id="ytClick" checked> 영상에 맞춰 클릭</label><label class="chkl"><input type="checkbox" id="ytScore"> 악보 소리도 같이</label></div>
           <div class="lights" id="ytLights"></div>
         </div>
+        <button type="button" id="ytMore" class="ghost yt-more" aria-expanded="false" aria-controls="ytPanel">설정 더보기 ▾</button>
       </div>
     </section>
 
@@ -878,15 +891,15 @@ function ytApi(){if(YS.apiP)return YS.apiP;
     window.onYouTubeIframeAPIReady=()=>{try{prev&&prev()}catch(e){}res()};const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
     s.onerror=()=>{YS.apiP=null;rej(new Error('유튜브에 연결하지 못했습니다. 인터넷 연결을 확인하세요'))};document.head.appendChild(s);
     setTimeout(()=>{if(!(window.YT&&YT.Player)){YS.apiP=null;rej(new Error('유튜브 응답이 없습니다. 잠시 뒤 다시 시도하세요'))}},20000)});return YS.apiP}
-async function ytLoad(id,quiet){YS.id=id;$('#ytEmpty').hidden=true;const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
-  try{await ytApi()}catch(e){ytStatus(e.message,true);$('#ytEmpty').hidden=false;toast(e.message,true);return}
+async function ytLoad(id,quiet){YS.id=id;$('#ytEmpty').hidden=true;ytCompact(true);const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
+  try{await ytApi()}catch(e){ytStatus(e.message,true);$('#ytEmpty').hidden=false;ytCompact(false);toast(e.message,true);return}
   if(YS.p&&YS.ready){YS.p.cueVideoById(id);ytAfterLoad(quiet);return}
   YS.p=new YT.Player('ytFrame',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
     onReady:()=>{YS.ready=true;ytAfterLoad(quiet)},onStateChange:e=>ytState(e.data),onError:e=>ytErr(e.data),
     onPlaybackRateChange:()=>{ytRateUi();YS.map=null;YS.next=null;ytCancel()}}})}
 function ytAfterLoad(quiet){ytStatus('');ytRateUi();YS.dur=0;if(!YS.raf)YS.raf=requestAnimationFrame(ytDraw);ytSyncUi();if(!quiet)toast('영상을 불러왔습니다. 재생하면서 박자 탭으로 메트로놈을 맞추세요')}
 function ytErr(c){const m={2:'영상 주소가 올바르지 않습니다',5:'이 브라우저에서 영상을 재생할 수 없습니다',100:'영상이 없거나 비공개입니다',101:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요',150:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요'}[c]||('영상 오류 '+c);
-  ytStatus(m,true);toast(m,true)}
+  ytStatus(m,true);toast(m,true);ytCompact(false)}
 function ytState(s){YS.state=s;YS.map=null;YS.next=null;ytCancel();
   if(s===1){if(playing)stop();if(!YS.timer)YS.timer=setInterval(ytTick,20)}else{clearInterval(YS.timer);YS.timer=null;YS.q=[];ytClearHi()}
   $('#ytPlayBtn').textContent=s===1?'❚❚ 일시정지':'▶ 재생';ytUiPlay()}
@@ -942,9 +955,13 @@ function ytTapBeat(){if(!YS.ready)return toast('먼저 영상을 불러오세요
     const per=sxy/sxx;if(per>.15&&per<2.2){setBpm(60/per);YS.syncAt=my-mx*per;YS.next=null;ytSave()}}
   ytSyncUi()}
 function ytOpen(s){if(s.src==='yt'){$('#ytUrl').value=s.yt?'https://youtu.be/'+s.yt:'';YS.syncAt=s.ytSync?s.ytSync.syncAt:null;YS.taps=[];YS.A=YS.B=null;YS.next=null;
-    if(s.ytSync&&s.ytSync.bpm)setBpm(s.ytSync.bpm);if(s.yt)ytLoad(s.yt,true);else{$('#ytEmpty').hidden=false;$('#ytLink').hidden=true}ytSyncUi()}
+    if(s.ytSync&&s.ytSync.bpm)setBpm(s.ytSync.bpm);if(s.yt)ytLoad(s.yt,true);else{$('#ytEmpty').hidden=false;$('#ytLink').hidden=true;ytCompact(false)}ytSyncUi()}
   else ytPause()}
+/* 휴대폰에서 영상이 있으면 링크 입력칸을 접는다. 영상을 못 불러오면 다시 펼쳐 다른 링크를 넣게 한다 */
+function ytCompact(hasVideo){const p=$('#ytPanel');p.classList.toggle('has-video',hasVideo);if(!hasVideo)ytMore(false)}
+function ytMore(open){const p=$('#ytPanel'),b=$('#ytMore');p.classList.toggle('open',open);b.setAttribute('aria-expanded',open);b.textContent=open?'설정 접기 ▴':'설정 더보기 ▾'}
 function ytInit(){
+  $('#ytMore').onclick=()=>ytMore(!$('#ytPanel').classList.contains('open'));
   $('#btnLoad').onclick=()=>{const id=ytParse($('#ytUrl').value);if(!id)return toast('유튜브 링크 형식이 아닙니다. 예: https://youtu.be/영상ID',true);
     if(cur){if(cur.yt!==id){cur.ytSync=null;YS.syncAt=null;YS.taps=[]}cur.yt=id;cur.src='yt';persist()}ytLoad(id)};
   $('#ytUrl').onkeydown=e=>{if(e.key==='Enter')$('#btnLoad').click()};
