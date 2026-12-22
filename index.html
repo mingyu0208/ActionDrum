@@ -389,6 +389,15 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
 .ytctl .seg button{min-width:44px}
 .dialog input[type=text]{width:100%}
 .dialog details summary{cursor:pointer;color:var(--accent);font-size:13.5px;padding:4px 0}
+.dialog.wide{max-width:640px}
+.modal .dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+#atDlg .dialog>.row:last-child{position:sticky;bottom:-20px;background:var(--paper);padding:10px 0;margin-bottom:-20px}
+.atgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.atgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.atgrid input[type=number]{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:7px 10px;min-height:40px;font-size:14px;width:100%}
+.atinst{display:flex;flex-wrap:wrap;gap:4px 12px}
+#atPrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px}
+#atPrev:empty{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -416,6 +425,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
       <input type="search" id="q" placeholder="제목 검색" aria-label="악보 검색">
       <button id="selBtn" aria-pressed="false">선택</button>
       <button id="btnImport">코드로 열기</button>
+      <button data-atfile>파일로 자동 채보</button>
       <button id="delFolder" class="ghost" style="color:var(--danger)" hidden>폴더 삭제</button>
       <button id="newBlank" class="primary">+ 새 악보</button>
       <button id="newYt">+ 유튜브 보고 채보</button>
@@ -616,6 +626,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
         <button class="rec-big" id="recBig" aria-label="녹음 시작"><span></span></button>
         <div><div class="timer" id="recTimer">00:00</div><div class="small" id="recState">대기 중</div></div>
       </div>
+      <button data-atfile style="align-self:flex-start">오디오 파일로 자동 채보</button>
       <ul class="list" id="recList"></ul>
       <p class="small">처음 녹음할 때 마이크 권한을 묻습니다. <b>휴대폰에 저장</b>을 누르면 iPhone은 공유 창의 '파일에 저장', 안드로이드는 다운로드 폴더로 저장됩니다. 이어폰을 끼면 클릭 소리가 녹음에 덜 섞입니다.</p>
     </div>
@@ -658,6 +669,31 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
     <details><summary>코드로 보내기</summary><textarea id="shCode" readonly aria-label="공유 코드"></textarea><p class="small">받는 사람은 <b>내 악보 → 코드로 열기</b>에 붙여넣습니다.</p></details>
     <p class="small" id="shLen"></p>
     <div class="row" style="justify-content:flex-end"><button id="shClose">닫기</button><button id="shCopy">코드 복사</button><button class="primary" id="shCopyLink">링크 복사</button></div>
+  </div>
+</div>
+<input type="file" id="atFile" accept="audio/*,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac" hidden>
+<div class="scrim modal" id="atDlg" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="atTitle">
+    <h3 id="atTitle">자동 채보 초안</h3>
+    <p class="small" id="atSrc"></p>
+    <p class="small" id="atBusy">소리를 분석하는 중…</p>
+    <div id="atBody" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div class="atgrid">
+        <label>BPM (♩ 기준)<input type="number" id="atBpm" step="0.1" min="40" max="240" inputmode="decimal"></label>
+        <div class="row"><button id="atAuto">자동 추정</button><button id="atCur">현재 BPM</button><div class="seg"><button data-atmul="0.5" aria-label="BPM 절반으로">÷2</button><button data-atmul="2" aria-label="BPM 두 배로">×2</button></div></div>
+        <label>박자<select id="atSig"><option>4/4</option><option>3/4</option><option>2/4</option><option>5/4</option><option>6/8</option><option>12/8</option></select></label>
+        <label>음표 단위<select id="atQ"><option value="1">16분음표</option><option value="2">8분음표</option></select></label>
+        <label>민감도 (높을수록 작은 소리도 잡음)<input type="range" id="atSens" min="1" max="5" value="3"></label>
+        <div class="row"><span class="small">시작 위치</span><div class="seg"><button data-atshift="-1" aria-label="16분음표 앞으로">◀</button><button data-atshift="1" aria-label="16분음표 뒤로">▶</button></div></div>
+      </div>
+      <div class="atinst"><span class="small">찾을 악기</span>
+        <label class="chkl"><input type="checkbox" id="atUBD" checked> 킥</label><label class="chkl"><input type="checkbox" id="atUSD" checked> 스네어</label>
+        <label class="chkl"><input type="checkbox" id="atUHH" checked> 하이햇</label><label class="chkl"><input type="checkbox" id="atUCR" checked> 크래시</label></div>
+      <p class="small" id="atStats"></p>
+      <div id="atPrev"></div>
+      <p class="small">탐·라이드는 아직 구분하지 못합니다. 만든 뒤 편집기에서 고쳐 주세요. 녹음할 때 이어폰을 쓰면 메트로놈 소리가 섞이지 않아 더 정확합니다.</p>
+    </div>
+    <div class="row" style="justify-content:flex-end"><button id="atCancel">취소</button><button class="primary" id="atMake" disabled>새 악보로 만들기</button></div>
   </div>
 </div>
 <div class="scrim modal" id="impDlg" hidden>
@@ -1128,11 +1164,12 @@ function recDone(){if(RC.stream)RC.stream.getTracks().forEach(t=>t.stop());
   const tt=($('#songTitle').value||'').replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'_').slice(0,40),base=/^[A-Za-z0-9_\-.()]+$/.test(tt)?tt:'ActionDrum';
   const name=`${base}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}_${RC.n}.${ext}`;
   const url=URL.createObjectURL(blob),li=document.createElement('li');
-  li.innerHTML=`<div style="flex:1;min-width:0"><b style="word-break:break-all">${name}</b> <span class="pill neu" data-st>이 화면에만 있음</span><div class="meta">${fmt(sec)} · ${(blob.size/1024).toFixed(0)}KB · ${metro.bpm} BPM</div><audio controls preload="metadata" src="${url}" style="width:100%;margin-top:6px"></audio></div>`;
+  li.innerHTML=`<div style="flex:1 1 100%;min-width:0"><b style="overflow-wrap:anywhere">${name}</b> <span class="pill neu" data-st>이 화면에만 있음</span><div class="meta">${fmt(sec)} · ${(blob.size/1024).toFixed(0)}KB · ${metro.bpm} BPM</div><audio controls preload="metadata" src="${url}" style="width:100%;margin-top:6px"></audio></div>`;
   const sv=document.createElement('button');sv.className='primary';sv.textContent='휴대폰에 저장';sv.onclick=()=>recSave(blob,name,li);
   const del=document.createElement('button');del.className='ico';del.title='녹음 지우기';del.setAttribute('aria-label',name+' 지우기');del.innerHTML=ICON.trash;
   del.onclick=()=>confirmBox('녹음을 지울까요?','아직 저장하지 않았다면 되돌릴 수 없습니다.','지우기',()=>{URL.revokeObjectURL(url);li.remove()});
-  const g=document.createElement('div');g.className='row';g.append(sv,del);li.appendChild(g);$('#recList').prepend(li);
+  const tr=document.createElement('button');tr.textContent='악보로 만들기';tr.onclick=()=>atOpen(blob,name);
+  const g=document.createElement('div');g.className='row';g.append(sv,tr,del);li.appendChild(g);$('#recList').prepend(li);
   toast('녹음을 마쳤습니다. 새로고침하면 사라지니 "휴대폰에 저장"을 눌러 주세요')}
 async function recSave(blob,name,li){const file=new File([blob],name,{type:blob.type}),mark=t=>{const p=li.querySelector('[data-st]');p.className='pill ok';p.textContent=t};
   const touch=matchMedia('(pointer:coarse)').matches;
@@ -1142,6 +1179,133 @@ async function recSave(blob,name,li){const file=new File([blob],name,{type:blob.
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);mark('다운로드함');toast('다운로드 폴더에 저장했습니다')}
 function toggleRec(){RC.on?recStop():recStart()}
 $('#recBig').onclick=toggleRec;$('#tRec').onclick=toggleRec;
+
+/* ---------- 자동 채보: 녹음·오디오 파일 → 악보 초안 ----------
+   1) 소리를 대역 4개로 나눔: 저음(킥) · 220Hz(스네어 몸통) · 1.5~6kHz(스네어 줄) · 8kHz 이상(하이햇·심벌)
+   2) 대역마다 소리 크기가 갑자기 커지는 순간(타격 시작)을 찾고, 대역 사이 비율로 악기를 고름
+   3) 타격 간격으로 BPM과 1박 위치를 추정해 16분음표 칸에 맞춰 넣음 */
+const AT={feat:null,name:'',ev:null,tempo:null,shift:0,busy:false,
+  /* 실제 녹음 샘플 5종에서 측정한 값으로 정한 기준 (dB) */
+  cfg:{kLB:-6,snS:-18,snBody:12,snBodyK:6,snMidK:5.5,snHiK:14,kSpan:28,span:32,snSoft:24,snSoftS:2,hhSpan:28,crashSus:-8}};
+const AT_HOP=256;
+async function atDecode(blob){AC();const ab=await blob.arrayBuffer();return await new Promise((res,rej)=>ac.decodeAudioData(ab,res,()=>rej(new Error('이 파일은 소리로 읽을 수 없습니다. mp3·m4a·wav 파일인지 확인해 주세요'))))}
+async function atBands(buf){const sr=buf.sampleRate,len=buf.length,oc=new OfflineAudioContext(4,len,sr),mono=oc.createBuffer(1,len,sr),m=mono.getChannelData(0),nc=buf.numberOfChannels;
+  for(let c=0;c<nc;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)m[i]+=d[i]/nc}
+  const src=oc.createBufferSource();src.buffer=mono;const mg=oc.createChannelMerger(4);
+  const chain=(specs,ch)=>{let n=src;for(const[t,f,q]of specs){const b=oc.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;n.connect(b);n=b}n.connect(mg,0,ch)};
+  chain([['lowpass',110,.7],['lowpass',110,.7]],0);chain([['bandpass',220,1.2]],1);chain([['highpass',1500,.7],['lowpass',6000,.7]],2);chain([['highpass',8000,.7],['highpass',8000,.7]],3);
+  mg.connect(oc.destination);src.start();const r=await oc.startRendering();
+  const n=Math.floor(len/AT_HOP),E=[0,1,2,3].map(()=>new Float32Array(n));
+  for(let b=0;b<4;b++){const d=r.getChannelData(b),e=E[b];for(let k=0;k<n;k++){let s=0;const o=k*AT_HOP;for(let i=0;i<AT_HOP;i++){const x=d[o+i];s+=x*x}e[k]=s/AT_HOP}
+    // 저음은 파형 자체의 진동 때문에 짧은 구간 크기가 출렁이므로 3칸 평균으로 다듬는다
+    if(b<2){const c=e.slice();for(let k=1;k<n-1;k++)e[k]=(c[k-1]+c[k]+c[k+1])/3}
+    for(let k=0;k<n;k++)e[k]=10*Math.log10(e[k]+1e-12)}
+  return {E,n,dt:AT_HOP/sr,dur:len/sr}}
+function atPeaks(E,rise,gap,floor){const n=E.length,odf=new Float32Array(n),out=[];
+  for(let k=2;k<n;k++){const d=E[k]-Math.min(E[k-1],E[k-2]);odf[k]=d>0?d:0}
+  for(let k=3;k<n-4;k++){const v=odf[k];if(v<rise||v<odf[k-1]||v<odf[k+1]||v<odf[k-2]||v<odf[k+2])continue;
+    const lvl=Math.max(E[k],E[k+1],E[k+2],E[k+3]);if(lvl<floor)continue;const last=out[out.length-1];
+    if(last&&k-last.k<gap){if(v>last.v)out[out.length-1]={k,v,lvl};continue}out.push({k,v,lvl})}return out}
+const atLv=(e,k)=>Math.max(e[k]??-200,e[k+1]??-200,e[k+2]??-200,e[k+3]??-200);
+/* 타격 순간 '새로 더해진' 에너지(dB): 앞 소리의 잔향을 빼고 이번 타격만의 크기를 본다 */
+function atAdd(e,k,w=4){let post=-200;for(let i=0;i<w;i++)post=Math.max(post,e[k+i]??-200);const pre=Math.min(e[k-4]??-200,e[k-3]??-200,e[k-2]??-200,e[k-1]??-200);
+  return post>pre+.5?post+10*Math.log10(1-Math.pow(10,(pre-post)/10)):post-30}
+function atDetect(sens,use){const {E,dt}=AT.feat,c=AT.cfg,rise=[10,8.5,7,6,5][sens-1],span=c.span+[-8,-4,0,4,8][sens-1];
+  const mx=E.map(e=>{let m=-200;for(const x of e)if(x>m)m=x;return m}),gap=Math.round(.06/dt),W=Math.round(.025/dt);
+  const [L,Bd,M,Hh]=E,A=(k)=>E.map((e,i)=>atAdd(e,k,i===1?7:4)); // 두 악기는 정확히 동시에 치지 않으므로 스네어 몸통은 조금 더 길게 본다
+  const K=atPeaks(L,rise,gap,mx[0]-span).filter(o=>{const a=A(o.k);return a[0]-a[1]>c.kLB&&a[0]>mx[0]-c.kSpan});
+  const N=atPeaks(M,rise,gap,mx[2]-span),Hs=atPeaks(Hh,rise,gap,mx[3]-span);
+  const near=(arr,k)=>arr.find(o=>Math.abs(o.k-k)<=W),ev=[],sn=[];
+  if(use.BD)K.forEach(o=>ev.push({t:o.k*dt,id:'BD',w:1}));
+  // 스네어: 몸통 대역(220Hz)에 새로 더해진 에너지가 이 녹음의 최대치에 가까움. 킥과 겹치면 더 엄격하게 본다
+  const cd=N.map(o=>{const [l,b,m,h]=A(o.k),kk=!!near(K,o.k);
+    return {o,kk,ok:kk?(b>mx[1]-c.snBodyK&&m>mx[2]-c.snMidK&&h>mx[3]-c.snHiK):((b>mx[1]-c.snBody&&(b-m)-.5*(h-l)>c.snS)||(b>mx[1]-c.snSoft&&(b-m)-.5*(h-l)>c.snSoftS&&b-l>6))}});
+  // 킥 대부분이 '킥+스네어'처럼 보이면 그 녹음의 킥 음색이 원래 그런 것이므로 스네어로 세지 않는다
+  const kc=cd.filter(x=>x.kk),leak=kc.length>=4&&kc.filter(x=>x.ok).length>.7*K.length;
+  cd.forEach(({o,kk,ok})=>{if(!ok||(kk&&leak))return;sn.push(o);if(use.SD)ev.push({t:o.k*dt,id:'SD',w:1})});
+  Hs.forEach((o,ix)=>{if(near(sn,o.k))return;            // 스네어 칸 (하이햇은 뒤의 채우기 단계에서 보완)
+    const a=A(o.k),h=atLv(Hh,o.k);if(a[3]<mx[3]-c.hhSpan)return;   // 다른 북이 고음대에 묻어난 작은 소리
+    // 크래시: 다음 고음 타격 전까지(최대 0.4초) 소리가 거의 줄지 않음 / 하이햇: 금방 줄어듦
+    const nx=Hs[ix+1],end=Math.min(o.k+Math.round(.4/dt),nx?nx.k-2:Hh.length-1),st=o.k+Math.round(.06/dt);
+    let mn=0;if(end-st>=Math.round(.04/dt)){mn=999;for(let k=st;k<=end;k++)if(Hh[k]<mn)mn=Hh[k];mn-=h}else mn=-99;
+    const id=mn>c.crashSus?'CR':'HH';if(use[id])ev.push({t:o.k*dt,id,w:id==='HH'?.5:.8,h:a[3]})});
+  return ev.sort((a,b)=>a.t-b.t)}
+/* 템포: 박 길이 후보마다 1·2·4박 뒤에 같은 연주가 되풀이되는지(자기상관) 보고, 16분 칸에 얼마나 잘 맞는지로 고른다.
+   100BPM 근처를 조금 선호하고, 스네어가 박 두 개 간격(2·4박)이면 가산점 */
+function atFit(ev,per,range,step){const q0=per/4;let best={s:-1,per,ph:0};
+  for(let f=1-range;f<=1+range+1e-9;f+=step||1){const q=q0*f;for(let ph=0;ph<q;ph+=.004){let s=0;for(const e of ev){const d=(((e.t-ev[0].t-ph)/q)%1+1)%1,dv=Math.min(d,1-d)*q;s+=e.w*Math.exp(-((dv/.013)**2))}
+      if(s>best.s)best={s,per:q*4,ph}}}return best}
+function atTempo(ev,fixedBpm){if(ev.length<4)return null;const head=ev.slice(0,48),sumW=head.reduce((a,e)=>a+e.w,0);
+  if(fixedBpm){const b=atFit(head,60/fixedBpm,.01,.002);return {p:b.per,ph:ev[0].t+b.ph}}
+  const R=.005,T=Math.min(ev[ev.length-1].t+1,60),n=Math.ceil(T/R),x=new Float32Array(n);
+  ev.forEach(e=>{const w=e.id==='HH'?.25:1,i=Math.round(e.t/R);for(let d=-4;d<=4;d++){const k=i+d;if(k>=0&&k<n)x[k]+=w*Math.exp(-d*d/6)}});
+  const memo={},acf=L=>{if(L>=n)return 0;if(memo[L]!==undefined)return memo[L];let s=0;for(let i=0;i+L<n;i++)if(x[i])s+=x[i]*x[i+L];return memo[L]=s/(n-L)};
+  const sn=ev.filter(e=>e.id==='SD').map(e=>e.t),io=sn.slice(1).map((t,i)=>t-sn[i]).sort((a,b)=>a-b),sI=io.length?io[io.length>>1]:0;
+  const cand=[];for(let L=60;L<=218;L++){const per=L*R;let a=0;for(const m of [1,2,4])a+=Math.max(acf(m*L-m),acf(m*L),acf(m*L+m));
+    cand.push({per,sc:a*Math.exp(-.5*(Math.log2(per/.6)/.6)**2)*(sI&&Math.abs(sI/per-2)<.08?1.6:1)})}
+  cand.sort((a,b)=>b.sc-a.sc);const pick=[];for(const c of cand){if(pick.every(o=>Math.abs(o.per/c.per-1)>.04))pick.push(c);if(pick.length>=6)break}
+  let best=null;for(const c of pick){const b=atFit(head,c.per,.03,.003),sc=c.sc*(b.s/sumW)**2;if(!best||sc>best.sc)best={sc,p:b.per,ph:ev[0].t+b.ph}}return best}
+/* 사람 연주는 빠르기가 조금씩 흔들리므로, 타격을 순서대로 따라가며 칸 길이와 위치를 계속 보정해 16분 칸 번호(e.s)를 매긴다 */
+function atTrack(ev,tp){let q=tp.p/4,t=tp.ph,s=0;const q0=q;
+  for(let i=0;i<ev.length;){let j=i;while(j<ev.length&&ev[j].t-ev[i].t<.03)j++;
+    let tm=0;for(let k=i;k<j;k++)tm+=ev[k].t;tm/=j-i;const n=Math.round((tm-t)/q),er=tm-(t+n*q);
+    s+=n;t+=n*q;for(let k=i;k<j;k++)ev[k].s=s;
+    if(Math.abs(er)<q*.4){t+=er*.25;if(n>0)q=Math.max(q0*.92,Math.min(q0*1.08,q+er*.08/Math.max(1,n)))}i=j}
+  const a=ev[0],b=ev[ev.length-1];return b.s>a.s?(b.t-a.t)/(b.s-a.s)*4:tp.p}
+/* 박의 시작 칸(16분 4칸 중)과 마디 첫 박 고르기: 킥은 1박, 스네어는 2·4박에 많다. 비슷하면 첫 타격이 1박 */
+function atBar(ev,beats){const mod=(a,n)=>((a%n)+n)%n,W={BD:1,SD:1.6,CR:1.5,HH:.25},c=[0,0,0,0];
+  ev.forEach(e=>{c[mod(e.s,4)]+=W[e.id]});let m=0;for(let i=1;i<4;i++)if(c[i]>c[m])m=i;
+  const sc=new Array(beats).fill(0);ev.forEach(e=>{if(mod(e.s-m,4))return;const b=(e.s-m)/4;
+    for(let j=0;j<beats;j++){const r=mod(b-j,beats);if(e.id==='BD'&&!r)sc[j]+=1;if(e.id==='SD'&&beats===4&&(r===1||r===3))sc[j]+=.7;if(e.id==='CR'&&!r)sc[j]+=1.5}});
+  sc[mod(Math.round((ev[0].s-m)/4),beats)]+=.12*Math.max(...sc);let j=0;for(let i=1;i<beats;i++)if(sc[i]>sc[j])j=i;return m+4*j}
+function atBuild(){const sig=$('#atSig').value.split('/').map(Number),sp=spOf(sig),beats=sig[1]===8?sig[0]/2:sig[0],q=+$('#atQ').value;
+  const use={};['BD','SD','HH','CR'].forEach(id=>use[id]=$('#atU'+id).checked);
+  const ev=atDetect(+$('#atSens').value,use);const bpmIn=parseFloat($('#atBpm').value);
+  const tp=atTempo(ev,bpmIn>=40&&bpmIn<=240?bpmIn:null);if(!tp)return {err:'타격을 거의 찾지 못했습니다. 민감도를 올리거나 더 크게 녹음해 주세요',ev};
+  const perQ=atTrack(ev,tp),off=atBar(ev,Math.max(1,Math.round(beats)))+AT.shift;
+  const notes=new Map();let maxS=-1e9,minS=1e9;
+  for(const e of ev){let s=e.s-off;if(q===2)s=Math.round(s/2)*2;notes.set(s+'|'+e.id,[s,e.id])}
+  // 첫 타격이 살짝 일러서 앞 마디 끝 칸으로 밀렸으면 1박으로 되돌린다 (빈 마디가 앞에 생기는 것 방지)
+  let fs=1e9;for(const [s] of notes.values())fs=Math.min(fs,s);
+  if(!AT.shift&&((fs%sp)+sp)%sp===sp-1&&![...notes.values()].some(([s,id])=>s===fs+1&&(id==='BD'||id==='CR')))for(const [k,v] of [...notes])if(v[0]===fs){notes.delete(k);notes.set((fs+1)+'|'+v[1],[fs+1,v[1]])}
+  for(const [s] of notes.values()){maxS=Math.max(maxS,s);minS=Math.min(minS,s)}
+  const skip=Math.floor(minS/sp)*sp;let nb=Math.floor((maxS-skip)/sp)+1;const cut=nb>64;nb=Math.min(nb,64);
+  const bars=Array.from({length:nb},()=>[]);
+  for(const [s,id] of notes.values()){const b=Math.floor((s-skip)/sp);if(b<nb)bars[b].push([(s-skip)%sp,id])}
+  // 스네어에 가려진 하이햇 채우기: 바로 앞뒤(8분 또는 16분)와 이웃한 박 자리에도 하이햇이 있을 때만 (뒷박에만 치는 디스코 등은 제외)
+  if(use.HH){const has=(b,s)=>{while(s<0){b--;s+=sp}while(s>=sp){b++;s-=sp}return b>=0&&b<nb&&bars[b].some(n=>n[0]===s&&(n[1]==='HH'||n[1]==='CR'))},add=[];
+    bars.forEach((bar,b)=>bar.forEach(([s,id])=>{if(id!=='SD'||has(b,s)||!(has(b,s-4)||has(b,s+4)))return;if((has(b,s-2)&&has(b,s+2))||(has(b,s-1)&&has(b,s+1)))add.push([b,s])}));
+    add.forEach(([b,s])=>bars[b].push([s,'HH']))}
+  const bpmQ=60/perQ,bpm=Math.round((sig[1]===8&&sig[0]%3===0&&sig[0]>3?bpmQ/1.5:bpmQ)*10)/10;
+  const cnt={};bars.flat().forEach(n=>cnt[n[1]]=(cnt[n[1]]||0)+1);
+  return {sig,bars,bpm,bpmQ:Math.round(bpmQ*10)/10,cnt,cut,ev}}
+function atRender(){const r=atBuild();AT.res=r;const mk=$('#atMake');
+  if(r.err){$('#atStats').textContent=r.err;$('#atPrev').innerHTML='';mk.disabled=true;return}
+  if(!$('#atBpm').value||AT.autoFill){$('#atBpm').value=r.bpmQ;AT.autoFill=false}
+  const nm={BD:'킥',SD:'스네어',HH:'하이햇',CR:'크래시'};
+  $('#atStats').textContent=`${r.bpm} BPM${r.bpm!==r.bpmQ?' (점4분음표)':''} · ${r.bars.length}마디${r.cut?' (앞 64마디까지)':''} · `+Object.entries(nm).map(([k,v])=>`${v} ${r.cnt[k]||0}`).join(' · ');
+  $('#atPrev').innerHTML=r.bars.slice(0,2).map((b,i)=>`<div><div class="small">${i+1}마디</div>${miniSVG({name:`${i+1}마디 미리보기`,sig:r.sig,bars:[b]})}</div>`).join('');mk.disabled=false}
+async function atOpen(blob,name){openModal('atDlg','#atCancel');AT.name=name;AT.shift=0;AT.autoFill=true;$('#atBpm').value='';
+  $('#atSrc').textContent=name;$('#atBusy').hidden=false;$('#atBusy').textContent='소리를 분석하는 중…';$('#atBody').hidden=true;$('#atMake').disabled=true;
+  try{const t0=performance.now(),buf=await atDecode(blob);if(buf.duration<1)throw new Error('녹음이 너무 짧습니다. 2마디 이상 녹음해 주세요');
+    if(buf.duration>600)throw new Error('10분보다 긴 소리는 분석하지 않습니다. 필요한 부분만 잘라 주세요');
+    AT.feat=await atBands(buf);$('#atBusy').hidden=true;$('#atBody').hidden=false;atRender();
+    $('#atSrc').textContent=`${name} · ${fmt(buf.duration)} · 분석 ${((performance.now()-t0)/1000).toFixed(1)}초`}
+  catch(e){$('#atBusy').textContent=e.message||'분석하지 못했습니다';$('#atBusy').style.color='var(--danger)'}}
+function atMake(){const r=AT.res;if(!r||r.err)return;const base=AT.name.replace(/\.[a-z0-9]+$/i,'').slice(0,30);
+  const s={id:'a'+Date.now(),title:base+' 채보',folder:newFolder(),deleted:null,src:'blank',bpm:r.bpm,upd:new Date(),sync:'ok',doc:{sig:r.sig,bars:r.bars.length?r.bars:[[]]},auto:true};
+  library.unshift(s);closeModal('atDlg');openScore(s);toast(`${r.bars.length}마디 초안을 만들었습니다. 틀린 음표는 편집기에서 고쳐 주세요`)}
+function atInit(){
+  const rerun=()=>{if(AT.feat)atRender()};
+  ['#atSig','#atQ','#atSens','#atUBD','#atUSD','#atUHH','#atUCR'].forEach(k=>$(k).addEventListener('input',rerun));
+  $('#atBpm').addEventListener('change',rerun);
+  $('#atAuto').onclick=()=>{$('#atBpm').value='';AT.autoFill=true;rerun()};
+  $$('[data-atmul]').forEach(b=>b.onclick=()=>{const v=(parseFloat($('#atBpm').value)||0)*+b.dataset.atmul;if(v>=40&&v<=240){$('#atBpm').value=Math.round(v*10)/10;rerun()}else toast('BPM은 40~240 사이여야 합니다',true)});
+  $('#atCur').onclick=()=>{$('#atBpm').value=metro.bpm;rerun()};
+  $$('[data-atshift]').forEach(b=>b.onclick=()=>{AT.shift+=+b.dataset.atshift;rerun()});
+  $('#atCancel').onclick=()=>closeModal('atDlg');$('#atMake').onclick=atMake;
+  const pick=$('#atFile');pick.onchange=()=>{const f=pick.files[0];pick.value='';if(f)atOpen(f,f.name)};
+  $$('[data-atfile]').forEach(b=>b.onclick=()=>pick.click())}
 
 /* ---------- 공통 ---------- */
 let tt;function toast(m,bad,act){const t=$('#toast');t.textContent=m;t.classList.toggle('bad',!!bad);
@@ -1376,7 +1540,7 @@ try{const v=Math.round(metro.vol*100);$('#vol').value=v;$('#mVol').value=v;$('#s
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
 renderSoundsSafe();
 renderPalette();renderLights();renderLib();
-ytInit();mInit();shareInit();checkHash();
+ytInit();atInit();mInit();shareInit();checkHash();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{if(matchMedia('(max-width:760px)').matches)$('#more').open=false}catch(e){}
 </script>
