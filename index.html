@@ -445,7 +445,7 @@ body.ai-run .aibar{position:sticky;top:calc(var(--tb) + env(safe-area-inset-top,
 .aifix{display:flex;flex-direction:column;gap:8px}
 body.ai-run .rail,body.ai-run .paper,body.ai-run .ytctl,body.ai-run .side,body.ai-run .transport,body.ai-run .center>.row:first-child{display:none}
 body.ai-run .ws{display:block;max-width:760px}body.ai-run .ytbox{display:block}body.ai-run .center{gap:20px;padding-top:24px}
-#aiRun .row{flex-wrap:nowrap}#aiText{font-size:17px}
+#aiRun .row{flex-wrap:nowrap}#aiRun .aibg{align-items:center;gap:12px}#aiRun .aibg p{margin:0}#aiRun .aibg button{white-space:nowrap}#aiText{font-size:17px}
 #printArea{display:none}
 @media print{:root,:root:not([data-theme]){--fg:#000;--staff:#333;--line:#bbb;--muted:#555;--desk:#fff;color-scheme:light}body{padding:0!important;background:#fff;color:#000}body>*:not(#printArea){display:none!important}
   #printArea{display:block}#printArea h1{font:800 22pt var(--font-score);text-align:center;margin:0 0 4pt}#printArea p{font-size:11pt;margin:0 0 8pt}#printArea .lgbox{margin:0 0 4pt;gap:0 6pt}#printArea .lgbox svg{width:17pt;height:47pt}#printArea .lgbox figure{font-size:7.5pt;color:#333}#printArea>svg{display:block;width:100%;break-inside:avoid;margin-bottom:4pt}@page{margin:14mm}}
@@ -610,7 +610,8 @@ body.ai-run .ws{display:block;max-width:760px}body.ai-run .ytbox{display:block}b
 
     <section id="aiBar" class="aibar" hidden aria-live="polite">
       <div id="aiIdle"><div class="row"><button class="primary" id="aiTab">자동으로 악보 만들기</button><button id="aiMic">마이크로 듣고 만들기</button></div><p class="small" id="aiMsg"></p></div>
-      <div id="aiRun" hidden><div class="row between"><b id="aiText"></b><span class="row"><button id="aiStop">여기까지만</button><button class="ghost" id="aiCancel">취소</button></span></div><div class="aitrack"><i id="aiFill"></i></div></div>
+      <div id="aiRun" hidden><div class="row between"><b id="aiText"></b><span class="row"><button id="aiStop">여기까지만</button><button class="ghost" id="aiCancel">취소</button></span></div><div class="aitrack"><i id="aiFill"></i></div>
+        <div class="row between aibg" id="aiBg" hidden><p class="small" id="aiBgText"></p><button class="ghost" id="aiNoti">다 되면 알림</button></div></div>
     </section>
     <section id="ytPanel" class="ytbox" hidden>
       <div>
@@ -1478,22 +1479,30 @@ async function aiLag(J){AC();const c=ac,sr=J.ctx.sampleRate,F=2400,W=132,hit=[],
   await new Promise(r=>setTimeout(r,250));w.stop();
   for(const t of plan){const base=seen.filter(x=>x[0]>t-.12&&x[0]<t-.02).reduce((a,x)=>Math.max(a,x[1]),.0008),h=seen.find(x=>x[0]>=t-.02&&x[0]<t+.3&&x[1]>base*4);if(h)hit.push(h[0]-t)}
   hit.sort((a,b)=>a-b);J.hits=hit.map(x=>Math.round(x*1000));return hit.length>=3?Math.max(0,hit[hit.length>>1]):AI_LAG}
-function aiProg(p,t){$('#aiFill').style.width=Math.max(0,Math.min(100,p*100))+'%';$('#aiText').textContent=t}
+function aiProg(p,t){$('#aiFill').style.width=Math.max(0,Math.min(100,p*100))+'%';$('#aiText').textContent=t;if(aiBusy()&&AI.mode!=='ask')document.title=(p>0?Math.round(p*100)+'% ':'')+(AI.mode==='think'?'악보로 옮기는 중':/일시정지|눌러/.test(t)?'확인 필요':'듣는 중')+' · ActionDrum'}
+/* 다른 탭을 보고 있어도 끝난 것을 알 수 있게: 탭 제목과(허용했으면) 알림 */
+const canNoti='Notification' in window;
+function aiDone(ok,t,part){document.title='ActionDrum';if(!document.hidden)return;document.title=(!ok?'! 악보를 못 만들었습니다':part?'! 일부만 완성':'✔ 악보 완성')+' · ActionDrum';
+  try{if(canNoti&&Notification.permission==='granted'){const n=new Notification(!ok?'악보를 만들지 못했습니다':part?'악보를 일부만 만들었습니다':'드럼 악보가 완성됐습니다',{body:part?t+' · '+part:t,icon:'icons/icon-192.png',tag:'ai'});n.onclick=()=>{window.focus();n.close()}}}catch(e){}}
+/* 조용히 듣는 중인지: 지원하지 않는 브라우저는 소리가 그대로 난다 */
+const aiQuiet=()=>{const t=AI.job&&AI.job.kind==='tab'&&AI.job.stream&&AI.job.stream.getAudioTracks()[0];return !!(t&&t.getSettings().suppressLocalAudioPlayback)};
+function aiBgUi(){const on=AI.mode==='listen'&&AI.job&&AI.job.kind==='tab',q=on&&aiQuiet();$('#aiBg').hidden=!on;if(!on)return;
+  $('#aiBgText').textContent=(q?'소리 없이 듣고 있습니다. ':'')+'다른 탭이나 창을 써도 됩니다. 이 탭만 닫지 마세요.';$('#aiNoti').hidden=!canNoti||Notification.permission!=='default'}
 /* 화면 상태: '' 대기 · listen 듣는 중 · think 계산 중 */
 function aiUi(){const mine=cur&&AI.sid===cur.id,yt=!!(cur&&cur.src==='yt'&&cur.yt),a=doc&&doc.ai,run=mine&&aiBusy(),empty=!doc||!doc.bars.some(b=>b.length),tab=aiCanTab();
   $('#aiBar').hidden=!(run||(yt&&(empty||(mine&&AI.msg))));$('#aiRun').hidden=!run;$('#aiIdle').hidden=run;$('#aiStop').hidden=AI.mode!=='listen';
   const fx=$('#aiFix'),home=yt?$('.ytctl'):$('.center');if(fx.parentNode!==home)yt?home.insertBefore(fx,$('#aiRedo')):home.insertBefore(fx,$('.paper'));fx.hidden=!(mine&&AI.has&&!aiBusy());$('#aiRedo').hidden=!(yt&&!empty&&!run);
   $('#aiTab').hidden=!tab;$('#aiMic').hidden=tab&&!(mine&&AI.msg);$('#aiMic').className=tab?'':'primary';
   if(a){$('#aiStat').textContent=a.stat;$('#aiSig').value=a.tri?'tri':String(doc.sig[0]);$('#aiCy').value=a.opt.cy||'';$$('[data-aisens]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.aisens===a.opt.sens))}
-  $('#aiMsg').textContent=(mine&&AI.msg)||(tab?'영상을 한 번 재생하며 듣고 악보로 옮깁니다. 영상 길이만큼 걸립니다.':'이 기기는 브라우저 소리를 직접 들을 수 없어 마이크로 듣습니다. 스피커 소리를 켜 주세요. 컴퓨터의 크롬·엣지가 더 정확합니다.');
-  $('#aiMsg').classList.toggle('err',!!(mine&&AI.msg));const was=document.body.classList.contains('ai-run');document.body.classList.toggle('ai-run',!!run);if(was&&!run)render()} // 듣는 동안 숨겨 둔 악보는 폭을 다시 재서 그린다
+  $('#aiMsg').textContent=(mine&&AI.msg)||(tab?'누르고 "이 탭 공유"만 허용하면 소리 없이 알아서 만듭니다. 영상 길이만큼 걸리고, 그동안 다른 탭을 써도 됩니다.':'이 기기는 브라우저 소리를 직접 들을 수 없어 마이크로 듣습니다. 스피커 소리를 켜 주세요. 컴퓨터의 크롬·엣지가 더 정확합니다.');
+  $('#aiMsg').classList.toggle('err',!!(mine&&AI.msg));const was=document.body.classList.contains('ai-run');document.body.classList.toggle('ai-run',!!run);if(was&&!run)render();aiBgUi()} // 듣는 동안 숨겨 둔 악보는 폭을 다시 재서 그린다
 /* 작업 하나가 잡은 것(소리 공유·마이크·오디오·타이머)을 모두 놓는다 */
 function aiFree(J){if(!J)return;clearInterval(J.poll);if(J.node){J.node.port.onmessage=null;J.node.disconnect()}if(J.stream)J.stream.getTracks().forEach(t=>{t.onended=null;t.stop()});if(J.ctx)J.ctx.close().catch(()=>{});if(J.lock)J.lock.release().catch(()=>{});J.poll=J.node=J.stream=J.ctx=J.lock=null}
 function aiEnd(mode){AI.run++;AI.req++;aiFree(AI.job);AI.job=null;AI.mode=mode||''}
-function aiFail(msg){aiEnd();AI.msg=msg;aiUi();toast(msg,true)}
+function aiFail(msg){aiEnd();AI.msg=msg;aiUi();toast(msg,true);aiDone(false,msg)}
 /* 버튼을 누른 순간 바로 권한을 물어야 하므로 스트림부터 받는다 */
 function aiAsk(kind){const raw={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
-  return kind==='tab'?navigator.mediaDevices.getDisplayMedia({video:true,audio:{...raw,suppressLocalAudioPlayback:false},preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'include',surfaceSwitching:'exclude'}):navigator.mediaDevices.getUserMedia({audio:raw})}
+  return kind==='tab'?navigator.mediaDevices.getDisplayMedia({video:true,audio:{...raw,suppressLocalAudioPlayback:true},preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'include',surfaceSwitching:'exclude'}):navigator.mediaDevices.getUserMedia({audio:raw})}
 async function aiListen(kind){if(aiBusy())return aiOther();if(!cur||!cur.yt)return toast('유튜브 링크를 먼저 넣어 주세요',true);
   const s=cur,run=++AI.run,J={kind,sent:0,hist:[],heard:false},gone=()=>{if(run===AI.run)return false;aiFree(J);return true};
   AI.req++;AI.job=J;AI.sid=s.id;AI.msg='';AI.mode='ask';aiUi();scrollTo(0,0);aiProg(0,kind==='tab'?'"이 탭 공유"를 선택해 주세요':'마이크 사용을 허용해 주세요');
@@ -1507,30 +1516,30 @@ async function aiListen(kind){if(aiBusy())return aiOther();if(!cur||!cur.yt)retu
     const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{await J.ctx.audioWorklet.addModule(u)}catch(e){if(gone())return;throw new Error('이 브라우저에서는 소리를 들을 수 없습니다. 최신 크롬·엣지에서 열어 주세요')}finally{URL.revokeObjectURL(u)}
     if(gone())return;await J.ctx.resume();if(gone())return;
     const w=aiWorker(),rs=44100/J.ctx.sampleRate;w.postMessage({cmd:'start'});AI.has=false;J.node=new AudioWorkletNode(J.ctx,'ear',{numberOfOutputs:0});src.connect(J.node);J.lag=await aiLag(J);if(gone())return;
-    J.node.port.onmessage=({data:x})=>{if(run!==AI.run||YS.state!==1)return;
+    J.node.port.onmessage=({data:x})=>{if(run!==AI.run)return;J.tick&&J.tick();if(run!==AI.run||YS.state!==1)return;
       if(rs!==1){const n=Math.floor(x.length*rs),y=new Float32Array(n);for(let i=0;i<n;i++){const p=i/rs,j=Math.floor(p),f=p-j;y[i]=x[j]*(1-f)+(x[j+1]??x[j])*f}x=y}
       let e=0;for(let i=0;i<x.length;i+=8)e+=x[i]*x[i];if(Math.sqrt(e*8/x.length)>.002)J.heard=true;
       J.sent+=x.length/44100;J.hist.push([J.sent,YS.p.getCurrentTime()-J.sent]);w.postMessage({cmd:'pcm',x},[x.buffer])};
     YS.A=YS.B=null;YS.p.setPlaybackRate(1);if(YS.p.isMuted())YS.p.unMute();if(YS.p.getVolume()<30)YS.p.setVolume(70);YS.p.seekTo(0,true);YS.p.playVideo();
     if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{run===AI.run&&AI.mode==='listen'?J.lock=l:l.release()}).catch(()=>{});
-    let still=0,last=-1;J.poll=setInterval(()=>{const st=YS.state,v=YS.p.getCurrentTime(),d=YS.dur||YS.p.getDuration()||1;
+    let still=0,last=-1,seen=performance.now();const tick=()=>{const nw=performance.now(),dt=Math.min(5,(nw-seen)/1000);seen=nw;const st=YS.state,v=YS.p.getCurrentTime(),d=YS.dur||YS.p.getDuration()||1;
       if(J.sent>1&&(st===0||(st===1&&d>5&&v>=d-.3)))return aiFinish();
       if(st===2&&J.sent){still=0;return aiProg(v/d,'일시정지됨. 이어 들으려면 영상을 재생하세요')}
-      if(v===last||st!==1)still+=.25;else still=0;last=v;
+      if(v===last||st!==1)still+=dt;else still=0;last=v;
       if(!J.sent){if(still>90)return aiFail('영상이 재생되지 않습니다. 잠시 뒤 다시 시도해 주세요');return aiProg(0,still<4?'영상을 시작하는 중…':'영상의 재생 버튼을 눌러 주세요. 광고가 나오면 끝나고 시작합니다')}
       if(still>30)return J.sent>15?aiFinish('영상 재생이 끊겨서 들은 데까지만 만들었습니다'):aiFail('영상 재생이 끊겼습니다. 다시 시도해 주세요');
       if(J.sent>8&&!J.heard)return aiFail(kind==='tab'?'소리가 들리지 않습니다. 공유할 때 "탭 오디오도 공유"를 켰는지 확인해 주세요':'소리가 들리지 않습니다. 스피커 소리와 마이크를 확인해 주세요');
-      aiProg(v/d,still>1?'영상을 불러오는 중…':`듣는 중 ${fmt(v)} / ${fmt(d)}`)},250)}
+      aiProg(v/d,still>1?'영상을 불러오는 중…':`듣는 중 ${fmt(v)} / ${fmt(d)}`)};J.poll=setInterval(tick,250);J.tick=()=>{if(document.hidden&&run===AI.run&&performance.now()-seen>400)tick()}}
   catch(e){if(gone())return;aiFail(e.message||'소리를 듣지 못했습니다')}}
 /* 들은 시간 → 영상 시간 차이. 유튜브가 알려 주는 시간은 조금씩 흔들려서 주변 6초의 중앙값을 쓴다 */
 function aiMap(J){const h=J.hist,r=[];for(let i=0;i<h.length;i+=5){const a=h.slice(Math.max(0,i-32),i+33).map(x=>x[1]).sort((x,y)=>x-y);r.push([h[i][0],a[a.length>>1]-J.lag])}return r}
 const aiNew=()=>({sens:2,shift:0,beats:4});
 function aiFinish(note){if(AI.mode!=='listen')return;const J=AI.job;if(J.sent<4)return aiFail('들은 소리가 너무 짧습니다. 조금 더 들려주세요');AI.note=typeof note==='string'?note:'';const map=aiMap(J);AI.lastJob=J;
   aiEnd('think');ytPause();AI.first=true;AI.opt=aiNew();aiUi();aiProg(0,'악보로 옮기는 중…');aiWorker().postMessage({cmd:'finish',map,model:AI_MODEL})}
-function aiCancel(){if(!aiBusy())return;if(AI.mode==='think'&&AI.w){AI.w.terminate();AI.w=null;AI.has=false}const s=library.find(x=>x.id===AI.sid);aiEnd();ytPause();AI.msg='';aiUi();if(s&&s.auto&&cur===s&&!doc.bars.some(b=>b.length)){library=library.filter(x=>x!==s);cur=null;show('lib')}}
+function aiCancel(){if(!aiBusy())return;if(AI.mode==='think'&&AI.w){AI.w.terminate();AI.w=null;AI.has=false}const s=library.find(x=>x.id===AI.sid);aiEnd();ytPause();AI.msg='';document.title='ActionDrum';aiUi();if(s&&s.auto&&cur===s&&!doc.bars.some(b=>b.length)){library=library.filter(x=>x!==s);cur=null;show('lib')}}
 function aiCompose(){AI.req++;aiWorker().postMessage({cmd:'compose',id:AI.req,opt:AI.opt})}
 const aiHash=d=>{let h=0;for(const c of JSON.stringify([d.sig,d.bars]))h=h*31+c.charCodeAt(0)|0;return h};
-function aiApply(r){const before=doc?snap():'',s=library.find(x=>x.id===AI.sid);if(AI.mode==='think')AI.mode='';if(!s||cur!==s){aiUi();return}
+function aiApply(r){const before=doc?snap():'',s=library.find(x=>x.id===AI.sid);if(AI.mode==='think')AI.mode='';if(!s||cur!==s){document.title='ActionDrum';aiUi();return}
   if(r.err){const t=r.err+(AI.first?'. 드럼이 잘 들리는 소리인지 확인해 주세요':'');if(AI.first){AI.has=false;return aiFailFile(s,t)}return aiFail(t)}
   const nm={BD:'킥',SD:'스네어',HH:'하이햇',RD:'라이드',CR:'크래시'},c=r.cnt,tom=(c.T1||0)+(c.T2||0)+(c.FT||0),yt=s.src==='yt',empty=!doc.bars.some(b=>b.length);
   const stat=`${r.bars.length}마디 · ${r.bpm} BPM · `+Object.entries(nm).filter(([k])=>c[k]).map(([k,v])=>v+' '+c[k]).join(' · ')+(tom?' · 탐 '+tom:'');
@@ -1538,7 +1547,7 @@ function aiApply(r){const before=doc?snap():'',s=library.find(x=>x.id===AI.sid);
   if(!(AI.first&&empty)){undoS.push(snap());redoS=[]}selBar=null;restore(JSON.stringify(nd));quietBpm(nd.bpm);
   if(AI.first&&!empty){s.prev={doc:JSON.parse(before),t:Date.now()}}
   if(AI.first){const ok=empty?(save(true),storeCur()):true;status();
-    toast(!ok?'악보를 만들었지만 이 브라우저는 저장이 막혀 있습니다. 공유 링크로 보관하세요':AI.note||(empty?`${r.bars.length}마디 악보를 만들었습니다`:`${r.bars.length}마디로 다시 만들었습니다. 예전 악보는 되돌리기나 버전에서 찾을 수 있습니다`),!ok);AI.first=false;toScore(true)}aiUi()}
+    toast(!ok?'악보를 만들었지만 이 브라우저는 저장이 막혀 있습니다. 공유 링크로 보관하세요':AI.note||(empty?`${r.bars.length}마디 악보를 만들었습니다`:`${r.bars.length}마디로 다시 만들었습니다. 예전 악보는 되돌리기나 버전에서 찾을 수 있습니다`),!ok);AI.first=false;toScore(true);aiDone(true,`${s.title} · ${r.bars.length}마디`,AI.note)}aiUi()}
 /* 직접 고친 음표가 있으면 지우기 전에 묻는다 */
 function aiGuard(fn,label){if(doc.ai?doc.ai.h===aiHash(doc):!doc.bars.some(b=>b.length))return fn();confirmBox('직접 고친 음표가 사라집니다','자동 채보로 악보를 다시 만들면 지금까지 고친 내용이 바뀝니다. 되돌리기로 돌아올 수 있습니다.',label||'다시 만들기',fn)}
 function aiTweak(fn){if(!AI.has||aiBusy()||!doc.ai)return;aiGuard(()=>{AI.opt={...doc.ai.opt};fn(AI.opt,doc.ai);aiCompose()})}
@@ -1562,6 +1571,9 @@ function aiFromLink(){const id=ytParse($('#linkUrl').value);if(!id){$('#linkUrl'
   ytReady().then(()=>{const t=(YS.p.getVideoData().title||'').slice(0,60);if(cur!==s||!t||$('#songTitle').value!=='새 채보')return;s.title=t;$('#songTitle').value=t;persist()}).catch(()=>{})}
 function aiInit(){$('#linkGo').onclick=aiFromLink;$('#linkUrl').onkeydown=e=>{if(e.key==='Enter')aiFromLink()};$('#linkUrl').oninput=()=>$('#linkMsg').hidden=true;
   $('#aiTab').onclick=()=>aiListen('tab');$('#aiMic').onclick=()=>aiListen('mic');$('#aiStop').onclick=()=>aiFinish();$('#aiCancel').onclick=aiCancel;
+  $('#aiNoti').onclick=async()=>{const r=await Notification.requestPermission().catch(()=>'denied');toast(r==='granted'?'다 되면 알려 드리겠습니다':'알림이 꺼져 있습니다. 탭 제목으로 진행을 볼 수 있습니다',r!=='granted');aiBgUi()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!aiBusy())document.title='ActionDrum'});
+  window.addEventListener('beforeunload',e=>{if(AI.mode==='listen'||AI.mode==='think'){e.preventDefault();e.returnValue=''}});
   $('#aiRedo').onclick=()=>aiGuard(()=>aiListen(aiCanTab()?'tab':'mic'));
   $('#aiHalf').onclick=()=>aiTweak((o,a)=>{o.per=Math.min(60/35,a.per*2)});$('#aiDbl').onclick=()=>aiTweak((o,a)=>{o.per=Math.max(60/250,a.per/2)});
   $$('[data-aishift]').forEach(b=>b.onclick=()=>aiTweak((o,a)=>o.shift+=+b.dataset.aishift*(a.tri?6:4)));
