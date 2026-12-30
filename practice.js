@@ -149,7 +149,7 @@ function pDraw(){P.raf=P.on?requestAnimationFrame(pDraw):0;if(!P.on||!P.bars||$(
   let hit=null;for(const [z,e] of P.ons.get(b)||[])if(z<=q+.25&&q-z<Math.min(M.bl/2,2.2))hit=e;if(hit!==P.hit){P.hit&&P.hit.classList.remove('on');P.hit=hit;hit&&run&&hit.classList.add('on')}}
 function pClear(){if(P.last!==null&&P.last!==undefined&&P.bars){const e=P.bars.get(P.last);e&&e.classList.remove('on')}if(P.hit){P.hit.classList.remove('on');P.hit=null}}
 /* 지금 줄을 맨 위 가까이에 두어 다음 줄이 늘 보이게 한다. 손으로 넘기면 5초 동안 그대로 둔다 */
-function pFollow(r){if(Date.now()-P.touch<5000)return;const sc=$('#pScore'),rh=PG.h*P.scale,head=$('.pbar1').offsetHeight,top=$('#pSheet').offsetTop+r*rh-head,room=sc.clientHeight-head-rh;sc.scrollTo({top:Math.max(0,top-(room>rh*1.4?rh*.12:0)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function pFollow(r){if(Date.now()-P.touch<5000)return;const sc=$('#pScore'),rh=PG.h*P.scale,head=$('.pbar1').offsetHeight,top=$('#pSheet').offsetTop+r*rh-head,room=sc.clientHeight-head-rh,to=Math.max(0,top-(room>rh*1.4?rh*.12:0));sc.scrollTo({top:to,behavior:Math.abs(to-sc.scrollTop)>rh*2.2||matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 
 /* ---------- 4. 화면 켜고 끄기 ---------- */
 function setPrac(on){on=!!on&&!!doc&&doc.bars.some(b=>b.length)&&!(aiBusy()&&AI.sid===cur.id);const ch=on!==P.on;
