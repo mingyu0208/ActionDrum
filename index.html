@@ -422,7 +422,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));scroll-padding
 .ytbox.has-video:not(.open) .yt-url,.ytbox.synced:not(.open) .taprow{display:none}
 @media (max-width:760px){.ytbox:not(.open) .lights,#ytPlayBtn{display:none}.ytbox{gap:8px;padding-bottom:0}.ytbox:not(.open) .syncbox:not(:has(.taprow)){display:none}.ytbox:not(.open) .ytctl,.ytbox:not(.open) .syncbox{gap:8px}.ytbox .vbar{margin-top:4px}}
 .chkl{display:inline-flex!important;align-items:center;gap:6px;font-size:13.5px!important;color:var(--fg)!important;margin:0!important;cursor:pointer;min-height:40px}
-.chkl input{width:18px;height:18px;accent-color:var(--accent)}
+.chkl[hidden]{display:none!important}.chkl input{width:18px;height:18px;accent-color:var(--accent)}
 #ytTap{min-width:96px}
 #ytTap.flash{background:var(--fg);color:var(--paper)}
 .ytctl .seg button{min-width:44px}
@@ -448,6 +448,7 @@ body.ai-run .ws{display:block;max-width:760px}body.ai-run .ytbox{display:block}b
 #aiRun .row{flex-wrap:nowrap}#aiRun .aibg{align-items:center;gap:12px}#aiRun .aibg p{margin:0}#aiRun .aibg button{white-space:nowrap}#aiText{font-size:17px}
 #printArea{display:none}
 /* ---------- 연습 화면: 영상과 악보가 한 화면에 늘 같이 보인다 ---------- */
+body.prac #mA,body.prac #mB{display:none}body.prac .topbar .in,body.prac .transport .in{max-width:1680px}#qMore{min-width:52px}
 @media (max-width:640px){#pLoopT:not(.lpt){display:none}}
 body:not(.prac) .prac-only{display:none!important}
 body.prac .ed-only,body.prac .rail,body.prac .side,body.prac .paper,body.prac .ytctl,body.prac #aiFix,body.prac #aiBar,body.prac .center>.row:first-child,body.prac #barBar,body.prac #tRec{display:none!important}
@@ -465,10 +466,10 @@ body.prac .ytbox{grid-area:vid;display:block;padding:0}
 .pbar1{position:sticky;top:0;z-index:3;background:var(--desk);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 10px}
 .pinfo{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--muted);min-width:0}.pinfo b{color:var(--fg)}
 .pbeats{display:flex;gap:6px;flex:0 0 auto}.pbeats i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--muted);font-weight:700;font-size:14px}.pbeats i.on{background:var(--accent);color:var(--accent-ink)}.pbeats i.on:first-child{background:var(--rec);color:#fff}
-.pready{position:sticky;top:56px;z-index:4;width:max-content;margin:0 auto -46px;padding:6px 20px;border-radius:999px;background:var(--fg);color:var(--desk);font-size:20px;font-weight:700}
+.pready{font-size:20px;line-height:1.2;font-weight:700;color:var(--accent)}#pWarn{flex:1 0 100%}#pWarn button{min-height:32px;padding:0 0 0 4px}.pbar1{flex-wrap:wrap}.pinfo,.pready{flex:1 1 0}.pnm{font-size:10.5px;font-weight:600;fill:var(--muted)}
 .pgroove{padding:4px 0 14px}.pgroove h3{font-size:18px}.pgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 26px;max-width:860px;margin-top:4px}.pg svg{display:block;width:100%;max-width:330px}.pg .row{max-width:330px}
 .phelp{margin-bottom:8px}.phelp summary{cursor:pointer;color:var(--accent);font-size:13.5px;min-height:40px;display:inline-flex;align-items:center}.phelp p{font-size:14px;max-width:62ch;margin-bottom:8px}
-#pSheet{touch-action:manipulation}#pSheet svg{display:block;user-select:none;-webkit-user-select:none}
+#pSheet{touch-action:manipulation;position:relative}#pHead1{position:absolute;left:0;top:0;width:2.5px;border-radius:2px;background:var(--accent);pointer-events:none;will-change:transform}#pSheet svg{display:block;content-visibility:auto;user-select:none;-webkit-user-select:none}
 .pb{fill:transparent;cursor:pointer}.pb.lp{fill:var(--soft)}.pb.on{fill:var(--accent-soft)}@media (hover:hover){.pb:hover{stroke:var(--line)}}.pbar{cursor:pointer}
 .pn.on{--fg:var(--accent)}.plab{font-size:11.5px;fill:var(--muted);text-anchor:end}.pno{font:600 12.5px var(--font-mono);fill:var(--muted)}.pcnt{fill:var(--muted);opacity:.75}.pcnt.h{fill:var(--fg);font-weight:700;opacity:1}
 @media (max-width:899px) and (orientation:portrait){
@@ -480,7 +481,7 @@ body.prac .ytbox{grid-area:vid;display:block;padding:0}
   .pquick .act{background:var(--accent-soft);color:var(--accent);font-weight:700}
   .pctl{position:fixed;left:0;right:0;bottom:0;z-index:22;background:var(--panel);max-height:82dvh;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;visibility:hidden;transform:translateY(16px);opacity:0;transition:transform .18s,opacity .18s,visibility .18s}
   .pctl.open{visibility:visible;transform:none;opacity:1}.pctl-x{display:flex}
-  .pbar1{padding:4px 0 6px}.pinfo{font-size:13px;gap:0 10px}.pinfo i{display:none}.pinfo{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}.pbeats i{width:26px;height:26px;font-size:13px}.pready{top:42px}
+  .pbar1{padding:4px 0 6px}.pinfo{font-size:13px;gap:0 10px}.pinfo i{display:none}.pinfo{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}.pbeats i{width:26px;height:26px;font-size:13px}
   .pgl{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:520px) and (orientation:landscape){
   body.prac .topbar .brand,body.prac .topbar .end{display:none}body.prac .topbar .in{padding-top:0;min-height:0}body.prac .nav button{min-height:40px}body.prac{--tb:41px}
@@ -488,10 +489,12 @@ body.prac .ytbox{grid-area:vid;display:block;padding:0}
   .phead{padding:0}.phead b{font-size:14px}body.prac .vt{display:none}body.prac .vbar{height:14px;margin-top:2px}body.prac .vtrack{top:5px}body.prac .vhead{top:0}
   .pquick{grid-area:quick;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-content:start;gap:4px;padding:4px 0}.pquick button{padding-inline:3px;font-size:12.5px}.pquick .act{background:var(--accent-soft);color:var(--accent);font-weight:700}
   .pctl{position:fixed;right:0;top:0;bottom:0;width:min(400px,60vw);z-index:22;background:var(--panel);padding:8px 16px 16px;visibility:hidden;opacity:0;transition:opacity .18s,visibility .18s}.pctl.open{visibility:visible;opacity:1}.pctl-x{display:flex}
-  .pbar1{padding:4px 0 6px}.pinfo{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;gap:0 10px;font-size:13px}.pinfo i{display:none}.pbeats i{width:26px;height:26px;font-size:13px}.pready{top:42px}}
+  .pbar1{padding:4px 0 6px}.pinfo{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;gap:0 10px;font-size:13px}.pinfo i{display:none}.pbeats i{width:26px;height:26px;font-size:13px}}
 @media print{:root,:root:not([data-theme]){--fg:#000;--staff:#333;--line:#bbb;--muted:#555;--desk:#fff;color-scheme:light}body{padding:0!important;background:#fff;color:#000}body>*:not(#printArea){display:none!important}
   #printArea{display:block}#printArea h1{font:800 22pt var(--font-score);text-align:center;margin:0 0 4pt}#printArea p{font-size:11pt;margin:0 0 8pt}#printArea .lgbox{margin:0 0 4pt;gap:0 6pt}#printArea .lgbox svg{width:17pt;height:47pt}#printArea .lgbox figure{font-size:7.5pt;color:#333}#printArea>svg{display:block;width:100%;break-inside:avoid;margin-bottom:4pt}@page{margin:14mm}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-height:820px) and (min-width:900px){body.prac .center{grid-template-columns:minmax(330px,min(37%,calc(33dvh * 16 / 9))) minmax(0,1fr)}.pctl{gap:5px;padding:4px 0 6px;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent);mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}.pf button,.pf .seg button,#pMixBox{min-height:34px}body.prac .phead{padding:6px 0 4px}}
+@media (max-height:640px) and (orientation:portrait){body.prac .phead{display:none}body.prac .center{padding-top:6px}body.prac .video{width:min(100%,calc(25dvh * 16 / 9))!important}body.prac .transport{padding-top:4px}body.prac .tplay{width:46px;height:46px}.pquick button{min-height:38px}}
 </style>
 </head>
 <body>
@@ -709,13 +712,12 @@ body.prac .ytbox{grid-area:vid;display:block;padding:0}
       <div class="pf" id="pSrcBox"><span>소리</span><div class="seg full" role="group" aria-label="들을 소리"><button data-psrc="vid">영상</button><button data-psrc="drum">드럼 소리만</button></div></div>
       <label class="chkl" id="pMixBox"><input type="checkbox" id="pScoreSnd"> 영상에 악보의 드럼 소리도 섞기</label>
       <div class="pf"><span>크기</span><div class="seg full" role="group" aria-label="악보 크기"><button data-psize="0">보통</button><button data-psize="1">크게</button></div></div>
-      <p class="small" id="pWarn" hidden>영상과 악보의 박자가 아직 맞춰져 있지 않아 드럼 소리로 연습합니다. <button class="link" id="pWarnGo">영상에 맞추기</button></p>
     </section>
     <section class="pscore prac-only" id="pScore" aria-label="연습 악보">
-      <div class="pbar1"><div class="pinfo" id="pInfo"></div><div class="pbeats" id="pBeats" aria-hidden="true"></div></div>
-      <div class="pready" id="pReady" hidden></div>
+      <div class="pbar1"><div class="pinfo" id="pInfo"></div><div class="pready" id="pReady" role="status" hidden></div><div class="pbeats" id="pBeats" aria-hidden="true"></div>
+        <p class="small" id="pWarn" hidden><span id="pWarnT"></span> <button class="link" id="pWarnGo">영상에 맞추기</button></p></div>
       <section class="pgroove" id="pGroove"><h3 id="pGrooveT"></h3><p class="small" id="pGrooveD"></p><div class="pgl" id="pGrooveL"></div></section>
-      <details class="phelp" id="pHelp"><summary>악보 읽는 법</summary><p>왼쪽에서 오른쪽으로 읽고, 세로로 겹친 음은 동시에 칩니다. 아래 숫자는 입으로 세는 박자입니다(1 &amp; 2 &amp;: 하나 앤 둘 앤). 마디를 누르면 그 마디부터 재생합니다.</p><div class="lgbox" id="pLeg"></div></details>
+      <details class="phelp" id="pHelp"><summary>악보 읽는 법</summary><p>왼쪽에서 오른쪽으로 읽고, 세로로 겹친 음은 동시에 칩니다. 아래 숫자는 입으로 세는 박자입니다(1 &amp; 2 &amp;: 하나 앤 둘 앤). 마디를 누르면 그 마디부터 재생합니다.<span id="pEa"> 한 박을 넷으로 나눈 음은 1 e &amp; a(하나 이 앤 어)로 셉니다.</span></p><div class="lgbox" id="pLeg"></div></details>
       <div id="pSheet"></div>
     </section>
 
@@ -727,6 +729,7 @@ body.prac .ytbox{grid-area:vid;display:block;padding:0}
         <div class="zoomwrap"><div class="seg"><button id="readMode" aria-pressed="false" title="긴 쉼을 묶고, 같은 마디는 반복 기호로 보여 줍니다">읽기 쉽게</button></div><div class="seg zoom" aria-label="칸 크기"><button class="zm" data-z="1" aria-pressed="true">보통</button><button class="zm" data-z="1.6" aria-pressed="false">크게</button></div></div>
       </div>
       
+      <p class="small" id="swNote" hidden>셔플 리듬이라 편집할 때는 12/8로, 연습할 때는 읽기 쉬운 4/4 스윙으로 보입니다.</p>
       <div id="score"></div>
       <details id="legend" class="legend" hidden><summary>기호 설명</summary><div id="legendBox" class="lgbox"></div></details>
       <div id="tapWrap" hidden><button class="tap-pad" id="tapPad">탭 입력 · <span id="tapInst">하이햇</span></button></div>
@@ -908,7 +911,7 @@ function renderLib(){persist();renderFolders();const trash=libFolder==='trash',i
   items.forEach(s=>{const li=document.createElement('li');if(selected.has(s.id))li.className='sel';
     const chk=selMode?`<input type="checkbox" class="chk" aria-label="${esc(s.title)} 선택"${selected.has(s.id)?' checked':''}>`:'';
     const meta=trash?`<span>${fmtD(s.deleted)} 삭제</span><span>${esc(s.folder)} 폴더</span><span>${daysLeft(s)}일 뒤 영구 삭제</span>`
-      :`<span class="src">${s.src==='yt'?'<i></i>유튜브':'<s></s>직접 입력'}</span>${libFolder==='all'?`<span>${ICON.folder.replace('width="18" height="18"','width="13" height="13"')} ${esc(s.folder)}</span>`:''}<span>${sigStr(s.doc.sig)} · ${s.doc.bars.length}마디</span><span class="mono">${s.bpm} BPM</span><span>${fmtD(s.upd)}</span>`;
+      :`<span class="src">${s.src==='yt'?'<i></i>유튜브':'<s></s>직접 입력'}</span>${libFolder==='all'?`<span>${ICON.folder.replace('width="18" height="18"','width="13" height="13"')} ${esc(s.folder)}</span>`:''}<span>${isSwing({...s.doc,bpm:s.bpm})?s.doc.sig[0]/3+'/4 스윙':sigStr(s.doc.sig)} · ${s.doc.bars.length}마디</span><span class="mono">${s.bpm} BPM</span><span>${fmtD(s.upd)}</span>`;
     const [c,t]=SYNC[s.sync]||SYNC.ok;
     const acts=trash?`<button data-a="restore">복원</button><button class="ico danger-ico" data-a="purge" aria-label="${esc(s.title)} 영구 삭제" title="영구 삭제">${ICON.trash}</button>`
       :`${s.sync==='ok'||!s.sync?'':`<span class="pill ${c}">${t}</span>`}${s.doc.bars.some(b=>b.length)?'<button data-a="prac">연습</button>':''}<button data-a="open" class="ghost">편집</button><button class="ico" data-a="trash" aria-label="${esc(s.title)} 휴지통으로" title="휴지통으로">${ICON.trash}</button>`;
@@ -1013,7 +1016,7 @@ function render(){if(!doc||$('#viewEd').hidden||P.on)return;const el=$('#score')
   const old=el.firstChild,h=r.rows.length*G.rowH+4;
   if(old&&drawn&&drawn.w===r.w&&drawn.rows.length===r.rows.length)r.rows.forEach((x,i)=>{if(x!==drawn.rows[i])old.children[i].innerHTML=x});
   else el.innerHTML=`<svg width="${r.w}" height="${h}" viewBox="0 0 ${r.w} ${h}" aria-label="드럼 악보">${r.rows.map(x=>'<g>'+x+'</g>').join('')}</svg>`;
-  drawn=r;const lg=legendHTML(doc);if(lg!==$('#legend').dataset.h){$('#legend').dataset.h=lg;$('#legendBox').innerHTML=lg}$('#legend').hidden=!lg;$('#tSig').textContent=sigStr(doc.sig);$('#readMode').setAttribute('aria-pressed',!!doc.mm)}
+  drawn=r;const lg=legendHTML(doc);if(lg!==$('#legend').dataset.h){$('#legend').dataset.h=lg;$('#legendBox').innerHTML=lg}$('#legend').hidden=!lg;$('#tSig').textContent=sigStr(doc.sig);$('#swNote').hidden=!isSwing(doc);$('#readMode').setAttribute('aria-pressed',!!doc.mm)}
 /* 인쇄·PDF: 줄마다 따로 그려 종이가 넘어갈 때 줄이 잘리지 않게 한다 */
 function printScore(){const z=selBar;selBar=null;printing=true;const r=layoutScore(1040,1);printing=false;selBar=z;$('#printArea').innerHTML=`<h1>${esc($('#songTitle').value||'드럼 악보')}</h1><p>${$('#tempoNote').textContent} = ${metro.bpm} · ${sigStr(doc.sig)}</p><div class="lgbox">${legendHTML(doc)}</div>`+r.rows.map((x,i)=>`<svg viewBox="0 ${i*G.rowH} ${r.w} ${G.rowH}">${x}</svg>`).join('');
   const t=document.title;document.title=$('#songTitle').value||t;closeModal('shareDlg');window.print();document.title=t}
@@ -1224,18 +1227,18 @@ function ytApi(){if(YS.apiP)return YS.apiP;
     s.onerror=()=>{YS.apiP=null;rej(new Error('유튜브에 연결하지 못했습니다. 인터넷 연결을 확인하세요'))};document.head.appendChild(s);
     setTimeout(()=>{if(!(window.YT&&YT.Player)){YS.apiP=null;rej(new Error('유튜브 응답이 없습니다. 잠시 뒤 다시 시도하세요'))}},20000)});return YS.apiP}
 function ytReady(){return new Promise((res,rej)=>{let n=0;const t=setInterval(()=>{let v='';try{v=YS.p.getVideoData().video_id}catch(e){}if(YS.ready&&cur&&v===cur.yt){clearInterval(t);res()}else if(++n>200){clearInterval(t);rej(new Error('유튜브 영상을 불러오지 못했습니다'))}},100)})}
-async function ytLoad(id,quiet){YS.id=id;aiUi();$('#ytEmpty').hidden=true;ytCompact(true);const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
-  try{await ytApi()}catch(e){ytStatus(e.message,true);$('#ytEmpty').hidden=false;ytCompact(false);toast(e.message,true);return}
+async function ytLoad(id,quiet){YS.id=id;YS.fail=false;aiUi();$('#ytEmpty').hidden=true;ytCompact(true);const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
+  try{await ytApi()}catch(e){YS.fail=true;pYt(-1);ytStatus(e.message,true);$('#ytEmpty').hidden=false;ytCompact(false);toast(e.message,true);return}
   if(YS.id!==id)return;if(YS.p){if(YS.ready){YS.p.cueVideoById(id);ytAfterLoad(quiet)}return}
   YS.p=new YT.Player('ytFrame',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
     onReady:()=>{YS.ready=true;if(YS.id!==id)YS.p.cueVideoById(YS.id);ytAfterLoad(quiet)},onStateChange:e=>ytState(e.data),onError:e=>ytErr(e.data),
-    onPlaybackRateChange:()=>{ytRateUi();YS.map=null;YS.next=null;ytCancel()}}})}
+    onPlaybackRateChange:()=>{ytRateUi();pYtRate(YS.p.getPlaybackRate());YS.map=null;YS.next=null;ytCancel()}}})}
 function ytAfterLoad(quiet){ytStatus('');ytRateUi();YS.dur=0;if(!YS.raf)YS.raf=requestAnimationFrame(ytDraw);ytSyncUi();if(!quiet)toast('영상을 불러왔습니다. 재생하면서 박자 탭으로 메트로놈을 맞추세요')}
-function ytErr(c){if(AI.mode==='listen')AI.job.sent>15?aiFinish('유튜브가 재생을 멈춰서 들은 데까지만 만들었습니다'):setTimeout(()=>aiFail(c===101||c===150?'영상 주인이 다른 사이트에서의 재생을 막아 두어 들을 수 없습니다. 다른 영상을 넣어 주세요':'유튜브가 이 영상을 재생하지 못했습니다 (오류 '+c+')'),0);const m={2:'영상 주소가 올바르지 않습니다',5:'이 브라우저에서 영상을 재생할 수 없습니다',100:'영상이 없거나 비공개입니다',101:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요',150:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요'}[c]||('영상 오류 '+c);
+function ytErr(c){YS.fail=true;pYt(-1);if(AI.mode==='listen')AI.job.sent>15?aiFinish('유튜브가 재생을 멈춰서 들은 데까지만 만들었습니다'):setTimeout(()=>aiFail(c===101||c===150?'영상 주인이 다른 사이트에서의 재생을 막아 두어 들을 수 없습니다. 다른 영상을 넣어 주세요':'유튜브가 이 영상을 재생하지 못했습니다 (오류 '+c+')'),0);const m={2:'영상 주소가 올바르지 않습니다',5:'이 브라우저에서 영상을 재생할 수 없습니다',100:'영상이 없거나 비공개입니다',101:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요',150:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요'}[c]||('영상 오류 '+c);
   ytStatus(m,true);toast(m,true);ytCompact(false)}
 function ytState(s){YS.state=s;YS.map=null;YS.next=null;ytCancel();
   if(s===1){if(playing)stop();if(!YS.timer)YS.timer=setInterval(ytTick,20)}else{clearInterval(YS.timer);YS.timer=null;YS.q=[];ytClearHi()}
-  $('#ytPlayBtn').textContent=s===1?'❚❚ 일시정지':'▶ 재생';ytUiPlay()}
+  $('#ytPlayBtn').textContent=s===1?'❚❚ 일시정지':'▶ 재생';ytUiPlay();pYt(s)}
 function ytUiPlay(){const on=YS.state===1;$('#playLabel').textContent=on?'정지':'재생';
   $('#playIcon').innerHTML=on?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M8 5v14l11-7z"/>'}
 function ytToggle(){if(!YS.ready)return;AC();YS.state===1?YS.p.pauseVideo():YS.p.playVideo()}
@@ -1248,11 +1251,11 @@ function kToV(k){const t=ytT(),sp=spOf(doc.sig);if(!t)return YS.syncAt+k*slotDur
 function vToK(v){const t=ytT(),sp=spOf(doc.sig);if(!t)return (v-YS.syncAt)/slotDur();const n=t.length-1;let a=0,z=n-1;while(a<z){const m=(a+z+1)>>1;if(t[m]<=v)a=m;else z=m-1}return (a+(v-t[a])/(t[a+1]-t[a]))*sp}
 /* 영상 시간 → 오디오 시계 대응. 작은 흔들림은 걸러내고 큰 차이(탐색·멈춤)는 다시 잡는다 */
 function ytClock(){const a=ac.currentTime,v=YS.p.getCurrentTime(),r=YS.p.getPlaybackRate()||1;
-  if(!YS.map||YS.map.r!==r){YS.map={a0:a,v0:v,r,ok:a+.35,fresh:a+1.2};return v}
+  const hold=P.on?.06:.35;if(!YS.map||YS.map.r!==r){YS.map={a0:a,v0:v,r,ok:a+hold,fresh:a+1.2};return v}
   const vp=YS.map.v0+(a-YS.map.a0)*r,err=v-vp;
   /* 30ms 넘게 어긋나면(탐색·버퍼링·멈춤) 대응을 새로 잡는다. 다시 재생한 직후 유튜브가 시간을 수십 ms 정정하는 경우가 있어
      0.35초는 예약하지 않고, 이후 1.2초까지는 0.05초 앞까지만 예약해 정정이 오면 취소할 수 있게 한다 */
-  if(Math.abs(err)>.03){YS.map={a0:a,v0:v,r,ok:a+.35,fresh:a+1.2};YS.next=null;ytCancel();return v}
+  if(Math.abs(err)>.03){YS.map={a0:a,v0:v,r,ok:a+hold,fresh:a+1.2};YS.next=null;ytCancel();return v}
   YS.map.v0+=err*.2;YS.errs.push(err);if(YS.errs.length>500)YS.errs.shift();return YS.map.v0+(a-YS.map.a0)*r}
 function ytTick(){if(!YS.ready||YS.state!==1||!ac)return;const v=ytClock(),r=YS.map.r;if(ac.currentTime<YS.map.ok)return;
   const ab=YS.A!==null&&YS.B!==null;if(ab&&v>=YS.B){YS.p.seekTo(YS.A,true);YS.map=null;YS.next=null;ytCancel();return}
@@ -1262,8 +1265,9 @@ function ytTick(){if(!YS.ready||YS.state!==1||!ac)return;const v=ytClock(),r=YS.
   /* 소리는 예약한 시각보다 출력 지연(블루투스는 0.2초 안팎)만큼 늦게 들리므로 그만큼 앞당겨 예약한다 */
   const lat=Math.min(.4,ac.outputLatency||0),horizon=Math.min(v+((ac.currentTime<YS.map.fresh?.05:.15)+lat)*r,ab?YS.B-.001:Infinity),bus=ytBus(),oc=clickBus,om=master,ov=verbIn;clickBus=bus.c;master=bus.m;verbIn=bus.r;
   try{for(let guard=0;guard<64;guard++){const tv=kToV(YS.next);if(tv>horizon)break;
-    const T=YS.map.a0+(tv-YS.map.v0)/r,k=YS.next,s=((k%sp)+sp)%sp;
+    const P2=document.body.classList.contains('prac'),T=YS.map.a0+(tv-YS.map.v0)/r,k=YS.next,s=((k%sp)+sp)%sp;
     const P=T-lat;if(P>=ac.currentTime-.002){
+      if(YS.lk===k&&T-YS.lt<.25&&T>YS.lt-.01){YS.next++;continue}if(P2){YS.lk=k;YS.lt=T}
       if(YS.click&&s%cs===0)click(P,s===0&&metro.accent?2:s%bl===0?1:0);
       if(YS.score&&k>=0)(playBars()[Math.floor(k/sp)%nb]||[]).forEach(n=>{if(n[0]===s)hit(n[1],P,n[2])});
       YS.q.push({T,k});YS.log.push({T,tv,k});if(YS.log.length>2000)YS.log.shift()}
@@ -1441,16 +1445,16 @@ function click(t,k){AC();const v=(k===0?.4:k===1?.75:1)*metro.vol,D=clickBus;
   case'hat':metal(t,v*(k===2?2:1.35),k===2?.09:.05,D);break;
   default:{const o=ac.createOscillator();o.type='sine';o.frequency.value=k===2?2000:k===1?1500:1000;const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.55,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.04);o.connect(g).connect(D);o.start(t);o.stop(t+.06)}}}
 let playing=false,mode='all',pdoc=null,pbpm=0,pclick=null,previewId=null,step=0,nextT=0,timer=null,queue=[],prevHit=null,lastShown=null;
-let roff=0,pre=0,once=false;
-function start(m,o={}){AC();ytPause();mode=m;roff=o.from||0;once=!!o.once;pdoc=o.doc||(o.from===undefined?doc:{get sig(){return doc.sig},get bars(){return doc.bars.slice(o.from,o.to+1)}});pbpm=o.bpm||0;pclick=o.click||null;previewId=o.id||null;playing=true;
+let roff=0,pre=0,once=false,onceT=0;
+function start(m,o={}){AC();ytPause();mode=m;roff=o.from||0;once=!!o.once;clearTimeout(onceT);pdoc=o.doc||(o.from===undefined?doc:{get sig(){return doc.sig},get bars(){return doc.bars.slice(o.from,o.to+1)}});pbpm=o.bpm||0;pclick=o.click||null;previewId=o.id||null;playing=true;
   step=o.at||(m==='all'&&o.from===undefined?-metro.countIn*spOf(pdoc.sig):0);pre=o.count?spOf(pdoc.sig):0;nextT=ac.currentTime+.08;queue=[];renderLights(pdoc.sig);timer=setInterval(sched,25);requestAnimationFrame(draw);ui()}
-function stop(){if(looping&&playing){looping=false;setTimeout(barBar)}playing=false;clearInterval(timer);queue=[];lastShown=null;if(prevHit)prevHit.classList.remove('on');prevHit=null;previewId=null;
+function stop(){clearTimeout(onceT);if(looping&&playing){looping=false;setTimeout(barBar)}playing=false;clearInterval(timer);queue=[];lastShown=null;if(prevHit)prevHit.classList.remove('on');prevHit=null;previewId=null;
   $$('.light').forEach(l=>l.classList.remove('on'));$('#tPos').textContent='정지';$('#libCount').textContent='–';renderLights($('#viewRhy').hidden?undefined:rFilter.split('/').map(Number));ui()}
 function sched(){const g=pdoc.sig,sp=spOf(g),bl=beatLen(g);
   while(nextT<ac.currentTime+.12){const dur=60/(pbpm||metro.bpm)/bl,total=pdoc.bars.length*sp,s=((step%sp)+sp)%sp;if(!total&&mode!=='metro')return stop();const cs=pclick||(metro.sub==='beat'?bl:+metro.sub);
     if((metro.on||pclick||pre>0)&&s%cs===0)click(nextT,s===0&&metro.accent?2:s%bl===0?1:0);
     if(step>=0&&pre<=0&&mode!=='metro')(pdoc.bars[Math.floor(step/sp)]||[]).forEach(n=>{if(n[0]===s)hit(n[1],nextT,n[2])});
-    queue.push({t:nextT,step:pre>0?step-sp:step,dur});nextT+=dur;if(pre>0&&--pre>=0){step++;if(pre===0)step-=sp;continue}step++;if(step>=total){if(once){clearInterval(timer);setTimeout(()=>{if(playing&&once)stop()},Math.max(0,(nextT-ac.currentTime)*1000+300));return}step=0}}}
+    queue.push({t:nextT,step:pre>0?step-sp:step,dur});nextT+=dur;if(pre>0&&--pre>=0){step++;if(pre===0)step-=sp;continue}step++;if(step>=total){if(once){clearInterval(timer);onceT=setTimeout(()=>{if(playing&&once){stop();P.at=0;P.last=null}},Math.max(0,(nextT-ac.currentTime)*1000+300));return}step=0}}}
 function draw(){if(!playing)return;const g=pdoc.sig,sp=spOf(g),bl=beatLen(g);
   while(queue.length&&queue[0].t<=ac.currentTime){const q=queue.shift(),s=((q.step%sp)+sp)%sp,beat=Math.floor(s/bl);lastShown=q;
     $$('.light').forEach(l=>l.classList.toggle('on',+l.dataset.i===beat));if(prevHit)prevHit.classList.remove('on');prevHit=null;
@@ -1469,7 +1473,7 @@ function tapIn(){if(!(playing&&mode==='all')||!lastShown)return;const sp=spBar()
 $('#tapPad').addEventListener('pointerdown',e=>{e.preventDefault();tapIn()});
 $('#tPlay').onclick=()=>{if(P.on)return pToggle();if(ytActive())return ytToggle();if(playing&&mode==='all')stop();else{if(playing)stop();start('all')}};
 $('#metroOnly').onclick=()=>{if(playing&&mode==='metro')stop();else{if(playing)stop();start('metro',{doc:{sig:doc.sig,bars:[[]]}})}};
-$('#tMetro').onclick=()=>{metro.on=!metro.on;if(P.on){YS.click=metro.on;$('#ytClick').checked=metro.on;YS.next=null;ytCancel()}$('#tMetro').classList.toggle('active',metro.on);$('#tMetro').setAttribute('aria-pressed',metro.on);toast(metro.on?'메트로놈 소리 켬':'메트로놈 소리 끔')};
+$('#tMetro').onclick=()=>{metro.on=!metro.on;if(P.on){YS.click=metro.on;YS.next=null;ytCancel()}$('#tMetro').classList.toggle('active',metro.on);$('#tMetro').setAttribute('aria-pressed',metro.on);toast(metro.on?'메트로놈 소리 켬':'메트로놈 소리 끔')};
 
 /* ---------- 메트로놈 설정 ---------- */
 /* 편집기에서 바꾼 빠르기는 악보에 남기고, 메트로놈 화면에서 바꾼 것은 연습용이라 악보를 건드리지 않는다 */
