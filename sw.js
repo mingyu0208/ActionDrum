@@ -2,9 +2,9 @@
 // - 앱 화면(index.html)은 인터넷이 되면 항상 새 버전을 받고, 끊기면 저장해 둔 것을 쓴다.
 // - 드럼 소리(kits/), 채보 모델(model/), 아이콘은 한 번 받으면 저장해 두고 다시 받지 않는다.
 // - 유튜브·글꼴 같은 다른 사이트 요청은 건드리지 않는다.
-const VERSION = 'actiondrum-v3';
+const VERSION = 'actiondrum-v4';
 const SOUNDS = 'actiondrum-sounds-1'; // 드럼 소리는 앱 버전이 바뀌어도 다시 받지 않는다
-const CORE = ['./', 'index.html', 'drumai.js', 'model/drum-v1.bin', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CORE = ['./', 'index.html', 'practice.js', 'drumai.js', 'model/drum-v1.bin', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
