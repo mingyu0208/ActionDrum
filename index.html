@@ -448,7 +448,7 @@ body.ai-run .ws{display:block;max-width:760px}body.ai-run .ytbox{display:block}b
 #aiRun .row{flex-wrap:nowrap}#aiRun .aibg{align-items:center;gap:12px}#aiRun .aibg p{margin:0}#aiRun .aibg button{white-space:nowrap}#aiText{font-size:17px}
 #printArea{display:none}
 /* ---------- 연습 화면: 영상과 악보가 한 화면에 늘 같이 보인다 ---------- */
-body.prac #mA,body.prac #mB{display:none}body.prac .topbar .in,body.prac .transport .in{max-width:1680px}#qMore{min-width:52px}
+body.prac #mA,body.prac #mB,body.prac #vStatus{display:none}body.prac .topbar .in,body.prac .transport .in{max-width:1680px}#qMore{min-width:52px}
 @media (max-width:640px){#pLoopT:not(.lpt){display:none}}
 body:not(.prac) .prac-only{display:none!important}
 body.prac .ed-only,body.prac .rail,body.prac .side,body.prac .paper,body.prac .ytctl,body.prac #aiFix,body.prac #aiBar,body.prac .center>.row:first-child,body.prac #barBar,body.prac #tRec{display:none!important}
@@ -1227,14 +1227,14 @@ function ytApi(){if(YS.apiP)return YS.apiP;
     s.onerror=()=>{YS.apiP=null;rej(new Error('유튜브에 연결하지 못했습니다. 인터넷 연결을 확인하세요'))};document.head.appendChild(s);
     setTimeout(()=>{if(!(window.YT&&YT.Player)){YS.apiP=null;rej(new Error('유튜브 응답이 없습니다. 잠시 뒤 다시 시도하세요'))}},20000)});return YS.apiP}
 function ytReady(){return new Promise((res,rej)=>{let n=0;const t=setInterval(()=>{let v='';try{v=YS.p.getVideoData().video_id}catch(e){}if(YS.ready&&cur&&v===cur.yt){clearInterval(t);res()}else if(++n>200){clearInterval(t);rej(new Error('유튜브 영상을 불러오지 못했습니다'))}},100)})}
-async function ytLoad(id,quiet){YS.id=id;YS.fail=false;aiUi();$('#ytEmpty').hidden=true;ytCompact(true);const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
+async function ytLoad(id,quiet){YS.id=id;YS.fail=false;YS.why='';aiUi();$('#ytEmpty').hidden=true;ytCompact(true);const a=$('#ytLink');a.href='https://www.youtube.com/watch?v='+id;a.hidden=false;ytStatus('불러오는 중…');
   try{await ytApi()}catch(e){YS.fail=true;pYt(-1);ytStatus(e.message,true);$('#ytEmpty').hidden=false;ytCompact(false);toast(e.message,true);return}
   if(YS.id!==id)return;if(YS.p){if(YS.ready){YS.p.cueVideoById(id);ytAfterLoad(quiet)}return}
   YS.p=new YT.Player('ytFrame',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
     onReady:()=>{YS.ready=true;if(YS.id!==id)YS.p.cueVideoById(YS.id);ytAfterLoad(quiet)},onStateChange:e=>ytState(e.data),onError:e=>ytErr(e.data),
     onPlaybackRateChange:()=>{ytRateUi();pYtRate(YS.p.getPlaybackRate());YS.map=null;YS.next=null;ytCancel()}}})}
 function ytAfterLoad(quiet){ytStatus('');ytRateUi();YS.dur=0;if(!YS.raf)YS.raf=requestAnimationFrame(ytDraw);ytSyncUi();if(!quiet)toast('영상을 불러왔습니다. 재생하면서 박자 탭으로 메트로놈을 맞추세요')}
-function ytErr(c){YS.fail=true;pYt(-1);if(AI.mode==='listen')AI.job.sent>15?aiFinish('유튜브가 재생을 멈춰서 들은 데까지만 만들었습니다'):setTimeout(()=>aiFail(c===101||c===150?'영상 주인이 다른 사이트에서의 재생을 막아 두어 들을 수 없습니다. 다른 영상을 넣어 주세요':'유튜브가 이 영상을 재생하지 못했습니다 (오류 '+c+')'),0);const m={2:'영상 주소가 올바르지 않습니다',5:'이 브라우저에서 영상을 재생할 수 없습니다',100:'영상이 없거나 비공개입니다',101:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요',150:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요'}[c]||('영상 오류 '+c);
+function ytErr(c){YS.fail=true;YS.why=c===101||c===150?'영상 주인이 다른 사이트에서의 재생을 막아 두어':c===100?'영상이 없거나 비공개라서':'';pYt(-1);if(AI.mode==='listen')AI.job.sent>15?aiFinish('유튜브가 재생을 멈춰서 들은 데까지만 만들었습니다'):setTimeout(()=>aiFail(c===101||c===150?'영상 주인이 다른 사이트에서의 재생을 막아 두어 들을 수 없습니다. 다른 영상을 넣어 주세요':'유튜브가 이 영상을 재생하지 못했습니다 (오류 '+c+')'),0);const m={2:'영상 주소가 올바르지 않습니다',5:'이 브라우저에서 영상을 재생할 수 없습니다',100:'영상이 없거나 비공개입니다',101:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요',150:'영상 주인이 다른 사이트에서의 재생을 막아 두었습니다. "유튜브에서 열기"로 보세요'}[c]||('영상 오류 '+c);
   ytStatus(m,true);toast(m,true);ytCompact(false)}
 function ytState(s){YS.state=s;YS.map=null;YS.next=null;ytCancel();
   if(s===1){if(playing)stop();if(!YS.timer)YS.timer=setInterval(ytTick,20)}else{clearInterval(YS.timer);YS.timer=null;YS.q=[];ytClearHi()}
@@ -1255,10 +1255,10 @@ function ytClock(){const a=ac.currentTime,v=YS.p.getCurrentTime(),r=YS.p.getPlay
   const vp=YS.map.v0+(a-YS.map.a0)*r,err=v-vp;
   /* 30ms 넘게 어긋나면(탐색·버퍼링·멈춤) 대응을 새로 잡는다. 다시 재생한 직후 유튜브가 시간을 수십 ms 정정하는 경우가 있어
      0.35초는 예약하지 않고, 이후 1.2초까지는 0.05초 앞까지만 예약해 정정이 오면 취소할 수 있게 한다 */
-  if(Math.abs(err)>.03){YS.map={a0:a,v0:v,r,ok:a+hold,fresh:a+1.2};YS.next=null;ytCancel();return v}
+  if(Math.abs(err)>.03){if(P.on&&Math.abs(err)>.5&&performance.now()-(P.own||0)>1500)P.from=-1e9; /* 유튜브 자체 막대로 옮긴 경우 */YS.map={a0:a,v0:v,r,ok:a+hold,fresh:a+1.2};YS.next=null;ytCancel();return v}
   YS.map.v0+=err*.2;YS.errs.push(err);if(YS.errs.length>500)YS.errs.shift();return YS.map.v0+(a-YS.map.a0)*r}
 function ytTick(){if(!YS.ready||YS.state!==1||!ac)return;const v=ytClock(),r=YS.map.r;if(ac.currentTime<YS.map.ok)return;
-  const ab=YS.A!==null&&YS.B!==null;if(ab&&v>=YS.B){if(P.on&&P.range)P.from=P.range[0]*spBar();YS.p.seekTo(YS.A,true);YS.map=null;YS.next=null;ytCancel();return}
+  const ab=YS.A!==null&&YS.B!==null;if(ab&&v>=YS.B){const nw=performance.now();if(P.on&&nw-(P.own||0)<Math.min(600,(YS.B-YS.A)/r*600)){YS.map=null;return}if(P.on&&P.range){pAB();P.from=P.range[0]*spBar();P.own=nw}YS.p.seekTo(YS.A,true);YS.map=null;YS.next=null;ytCancel();return}
   if(YS.syncAt===null||AI.mode==='listen'||(!YS.click&&!YS.score))return;
   const g=doc.sig,sp=spOf(g),bl=beatLen(g),nb=doc.bars.length,cs=metro.sub==='beat'?bl:+metro.sub;
   if(YS.next===null)YS.next=Math.ceil(vToK(v+.01*r)-1e-6);
@@ -1266,10 +1266,10 @@ function ytTick(){if(!YS.ready||YS.state!==1||!ac)return;const v=ytClock(),r=YS.
   const lat=Math.min(.4,ac.outputLatency||0),horizon=Math.min(v+((ac.currentTime<YS.map.fresh?.05:.15)+lat)*r,ab?YS.B-.001:Infinity),bus=ytBus(),oc=clickBus,om=master,ov=verbIn;clickBus=bus.c;master=bus.m;verbIn=bus.r;
   try{for(let guard=0;guard<64;guard++){const tv=kToV(YS.next);if(tv>horizon)break;
     const P2=document.body.classList.contains('prac'),T=YS.map.a0+(tv-YS.map.v0)/r,k=YS.next,s=((k%sp)+sp)%sp;
-    const P=T-lat;if(P>=ac.currentTime-.002){
-      if(P2){if(k<P.from||(YS.lk===k&&Math.abs(T-lat-YS.lt)<.25)){YS.next++;continue}YS.lk=k;YS.lt=T-lat}
-      if(YS.click&&s%cs===0)click(P,s===0&&metro.accent?2:s%bl===0?1:0);
-      if(YS.score&&k>=0)(playBars()[Math.floor(k/sp)%nb]||[]).forEach(n=>{if(n[0]===s)hit(n[1],P,n[2])});
+    const Pt=T-lat;if(Pt>=ac.currentTime-.002){
+      if(P2){if(k<P.from||(YS.lk===k&&Math.abs(Pt-YS.lt)<.25)){YS.next++;continue}YS.lk=k;YS.lt=Pt}
+      if(YS.click&&s%cs===0)click(Pt,s===0&&metro.accent?2:s%bl===0?1:0);
+      if(YS.score&&k>=0)(playBars()[Math.floor(k/sp)%nb]||[]).forEach(n=>{if(n[0]===s)hit(n[1],Pt,n[2])});
       YS.q.push({T,k});YS.log.push({T,tv,k});if(YS.log.length>2000)YS.log.shift()}
     YS.next++}}finally{clickBus=oc;master=om;verbIn=ov}}
 /* 연습 화면은 위치 글자를 스스로 쓴다 */
@@ -1327,7 +1327,7 @@ function ytInit(){
   $('#ytScore').onchange=e=>{YS.score=e.target.checked;YS.next=null;ytCancel()};
   const bar=$('#vbar');const seek=e=>{if(!YS.ready||!YS.dur)return;const r=bar.getBoundingClientRect();YS.p.seekTo(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*YS.dur,true);YS.map=null;YS.next=null;ytCancel();if(P.on)pMoved()};
   bar.addEventListener('click',seek);
-  bar.addEventListener('keydown',e=>{if(!YS.ready)return;const d=e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0;if(d){e.preventDefault();YS.p.seekTo(Math.max(0,YS.p.getCurrentTime()+d),true)}})}
+  bar.addEventListener('keydown',e=>{if(!YS.ready)return;const d=e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0;if(d){e.preventDefault();YS.p.seekTo(Math.max(0,YS.p.getCurrentTime()+d),true);YS.map=null;YS.next=null;ytCancel();if(P.on)pMoved()}})}
 
 /* ---------- 오디오 ---------- */
 let ac=null,master=null,noiseBuf=null,verbIn=null,clickBus=null;

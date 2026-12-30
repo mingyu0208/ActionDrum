@@ -32,7 +32,7 @@ function easyBars(d,swing){const sp=spOf(d.sig),bl=beatLen(d.sig),comp=bl===6,be
 /* 되풀이되는 기본 리듬: 크래시는 하이햇 자리로 보고 센다 */
 function grooves(M){const g=new Map();let n=0;M.bars.forEach((b,i)=>{if(!b.length)return;n++;if(b.some(x=>TOMS.has(x[1])))return;const lane=(b.find(x=>HATS.has(x[1]))||[])[1],c=lane?b.map(x=>x[1]==='CR'?[x[0],lane]:[x[0],x[1]]):b,k=c.map(x=>x[0]+x[1]).sort().join();const o=g.get(k)||{bars:c,at:[]};o.at.push(i);g.set(k,o)});
   const L=[...g.values()].filter(o=>o.at.length>=3&&o.bars.length>=4).sort((a,b)=>b.at.length-a.at.length).slice(0,3).filter((o,i)=>i===0||o.at.length>=n*.08);
-  for(const o of L){o.run=[o.at[0],o.at[0]];for(const a of o.at){let e=a;while(e+1<a+4&&o.at.includes(e+1))e++;if(e-a===2)e--;if(e-a>o.run[1]-o.run[0])o.run=[a,e]} // 버튼과 같은 1·2·4마디 단위
+  for(const o of L){o.run=[o.at[0],o.at[0]];for(const a of o.at){let e=a;while(e+1<a+4&&o.at.includes(e+1))e++;if(e-a===2)e--;const cr=r=>M.bars.slice(r[0],r[1]+1).some(b=>b.some(x=>x[1]==='CR'))&&!o.bars.some(x=>x[1]==='CR'),d=(e-a)-(o.run[1]-o.run[0]);if(d>0||(d===0&&cr(o.run)&&!cr([a,e])))o.run=[a,e]} // 버튼과 같은 1·2·4마디 단위
 }
   return {L,n}}
 function pModel(){const key=JSON.stringify([doc.sig,doc.bars,doc.bpm,P.level]);if(key===P.key&&P.M)return P.M;const swing=isSwing(doc),sp=spOf(doc.sig),bl=beatLen(doc.sig),M={sig:doc.sig,sp,bl,comp:bl===6,swing,vsig:swing?[doc.sig[0]/3,4]:doc.sig};
@@ -83,7 +83,7 @@ function pBar(M,notes,bx,st,bw,o={}){const pad=o.pad??12,sw=(bw-pad*2)/M.vsp,X=v
   return s+L.join('')}
 const DIM=' opacity=".16"',PG={top:54,h:142,left:54,right:10};
 /* 가끔 나오는 탐·크래시는 줄마다 처음 나올 때 음표 위에 이름을 적는다 */
-function pNames(M,b,bx,bw,pad,st,x0,named){let h='',end=x0;const sw=(bw-pad*2)/M.vsp;for(const [q,id] of [...M.bars[b]].sort((x,y)=>x[0]-y[0])){if(!(TOMS.has(id)||id==='CR')||named.has(id))continue;named.add(id);const t=IB[id].name,w=t.length*10.5,at=bx+pad+(vx(M,q,tripOf(M,M.bars[b]))+.5)*sw-w/2,x=Math.max(end,at);if(x+w>bx+bw+12||x-at>34){named.delete(id);continue}end=x+w+4;h+=`<text x="${x}" y="${st-39-P.ex}" class="pnm">${t}</text>`}return h}
+function pNames(M,b,bx,bw,pad,st,x0,named){let h='',end=x0;const sw=(bw-pad*2)/M.vsp;for(const [q,id] of [...M.bars[b]].sort((x,y)=>x[0]-y[0])){if(!(TOMS.has(id)||id==='CR')||named.has(id))continue;named.add(id);const t=IB[id].name,w=t.length*10.5,at=bx+pad+(vx(M,q,tripOf(M,M.bars[b]))+.5)*sw-w/2,x=Math.max(end,at);if(x+w>bx+bw+12||x-at>64){named.delete(id);continue}end=x+w+4;h+=`<text x="${x}" y="${st-39-P.ex}" class="pnm">${t}</text>`}return h}
 function pRender(){if(!P.on||!doc)return;const M=pModel(),box=$('#pSheet'),tiny=innerHeight<=640&&innerWidth<innerHeight,scale=P.big?1.45:tiny?.78:1,W=Math.max(260,box.clientWidth)/scale,cols=M.vsp/(M.fine?1:2),slim=W<480,need=M.fine?19:M.comp&&!M.swing?(slim?22:19):slim?(tiny?24:14.5):20;PG.left=slim?46:54;PG.right=slim?4:10;
   const n=M.bars.length;let per=Math.max(1,Math.min(4,Math.floor((W-PG.left-PG.right)/((slim?18:24)+cols*need))));if(per===3)per=2;const pad=slim?9:12,bw=(W-PG.left-PG.right)/per,rows=Math.ceil(n/per),mk=doc.marks||{},tag=Object.keys(mk).length?22:0,out=[];P.trips=M.bars.map(b=>tripOf(M,b));P.ex=P.trips.some(t=>t.size)||M.bars.some(b=>b.some(n=>n[2]==='a'||n[2]==='o'))?15:0;PG.top=54+tag+P.ex;PG.h=142+tag+P.ex;let h=''; // 기호가 있으면 번호·이름 줄을 위로 띄운다
 
@@ -122,18 +122,25 @@ const pSynced=()=>!!(cur&&cur.src==='yt'&&cur.yt&&doc.sync&&doc.sync.at!==null&&
 const pVid=()=>P.src==='vid'&&pSynced()&&!YS.fail;
 const pPlaying=()=>P.cnt?true:pVid()?YS.state===1||YS.state===3:playing&&mode==='all';
 function pNow(){if(!doc)return null;const sp=spBar();
-  if(P.cnt)return Math.min(P.cnt.max,P.at*sp-sp+Math.max(0,(ac.currentTime-P.cnt.t0)/P.cnt.T)*sp);
+  if(P.cnt)return P.cnt.warm?P.at*sp-sp:Math.min(P.cnt.max,P.at*sp-sp+Math.max(0,(ac.currentTime-P.cnt.t0)/P.cnt.T)*sp);
   if(pVid()){if(!YS.ready)return null;let v=0;try{v=YS.state===1&&YS.map&&ac?YS.map.v0+(ac.currentTime-YS.map.a0)*YS.map.r:YS.p.getCurrentTime()}catch(e){return null}
     /* 옮긴 직후 유튜브는 잠깐 옛 시간을 알려 준다: 옮긴 자리에 올 때까지 기다린다 */
-    if(P.sk){const d=(performance.now()-P.sk.t)/1000;if(d<1.5&&(v<P.sk.v-.3||v>P.sk.v+.35+d*P.rate))return undefined;if(d>=.3)P.sk=null}return vToK(v)}
+    if(P.sk){const d=(performance.now()-P.sk.t)/1000;if(d<1.5&&(v<P.sk.v-.3||v>P.sk.v+.35+d*P.rate))return undefined;if(!P.sk.ok){P.sk.ok=1;P.stale=Math.max((P.stale||0)*.7,Math.min(.5,d))}if(d>=.3)P.sk=null}return vToK(v)}
   if(!playing||mode!=='all'||!lastShown)return null;return roff*sp+lastShown.step+Math.min(.98,(ac.currentTime-lastShown.t)/lastShown.dur)}
 /* b마디부터. 영상은 한 마디 앞에서 시작해 손을 올릴 시간을 준다. 영상 맨 앞이라 여유가 없으면 영상을 세워 둔 채 한 마디를 세고 시작한다 */
-const pGap=()=>(.18+Math.min(.4,ac&&ac.outputLatency||0))*P.rate; // 소리를 예약할 틈
-const pSk=v=>{P.sk={v,t:performance.now()}};
-function pCntOff(){if(P.cnt){clearTimeout(P.cnt.tm);P.cnt.bus.disconnect();P.cnt=null}}
-function pCount(b,at,lead){const T=lead/P.rate,room=(kToV(b*spBar())-at)/P.rate,t0=ac.currentTime+.12,nb=spBar()/beatLen(doc.sig),bus=ac.createGain(),keep=clickBus;bus.connect(clickBus);clickBus=bus;let i=0;try{for(;i<nb&&(i*T/nb<T-room+pGap()/P.rate||!YS.click);i++)click(t0+i*T/nb,i?1:2)}finally{clickBus=keep}
-  P.from=(b-1)*spBar()+i*beatLen(doc.sig);
-  P.cnt={t0,T,bus,max:vToK(at),tm:setTimeout(()=>{if(P.cnt){P.cnt.tm=0;YS.p.playVideo()}},Math.max(0,(t0-ac.currentTime+T-room)*1000-60))}}
+const pGap=()=>(.18+(P.stale||0)*1.1+Math.min(.4,ac&&ac.outputLatency||0))*P.rate; // 소리를 예약할 틈: 옮긴 뒤 옛 시간을 알려 주는 시간(재어 둔 값)과 출력 지연을 더한다
+const pSk=v=>{P.own=performance.now();P.sk={v,t:performance.now()}};
+function pCntOff(){P.wid=(P.wid||0)+1;if(P.cnt)clearTimeout(P.cnt.tm);P.cnt=null;if(P.cbus){P.cbus.forEach(b=>b.disconnect());P.cbus=null}if(P.unm){P.unm=false;try{YS.p.unMute()}catch(e){}}}
+/* 재생을 부른 뒤 영상이 실제로 움직일 때까지 걸리는 시간을 소리 없이 두 번 재 본다(처음 한 번은 받아 오느라 느리다). 그만큼 앞당겨 불러 세던 박과 영상이 이어지게 한다 */
+async function pWarm(at,done){const id=P.wid,off=()=>id!==P.wid,sl=t=>new Promise(r=>setTimeout(r,t));P.cnt={warm:1};P.from=1e9;try{if(!YS.p.isMuted()){YS.p.mute();P.unm=true}}catch(e){}
+  let lat=.2;for(let n=0;n<2;n++){const t=performance.now();YS.p.playVideo();let ok=false;while(performance.now()-t<(n?2000:5000)){await sl(12);if(off())return;const c=YS.p.getCurrentTime();if(YS.state===1&&c>at+.03&&c<at+2){lat=Math.max(0,Math.min(1.5,(performance.now()-t)/1000-(c-at)/P.rate));ok=true;break}}
+    YS.p.pauseVideo();for(let i=0;i<40&&YS.state===1;i++)await sl(10);if(off())return;YS.p.seekTo(at,true);await sl(260);if(off())return;if(!ok)break}
+  P.plat=lat;P.pvid=cur.yt;if(P.unm){P.unm=false;YS.p.unMute()}P.cnt=null;done()}
+function pCount(b,at,lead){if(P.pvid!==cur.yt)return pWarm(at,()=>pCount(b,at,lead));
+  const sp=spBar(),bl=beatLen(doc.sig),T=lead/P.rate,room=(kToV(b*sp)-at)/P.rate,nb=sp/bl,wait=Math.max(.12,P.plat+room-T+.05),t0=ac.currentTime+wait,c=ac.createGain(),m=ac.createGain(),kc=clickBus,km=master;c.connect(clickBus);m.connect(master);clickBus=c;master=m;P.cbus=[c,m];
+  /* 세는 한 마디와 첫 박까지는 영상과 상관없이 고르게 예약하고, 둘째 박부터 영상을 따른다 */
+  try{for(let i=0;i<nb;i++)click(t0+i*T/nb,i?1:2);if(YS.click)click(t0+T,metro.accent?2:1);if(YS.score)(playBars()[b]||[]).forEach(n=>{if(n[0]<bl)hit(n[1],t0+T+n[0]*T/sp,n[2])})}finally{clickBus=kc;master=km}
+  P.from=b*sp+bl;P.cnt={t0,T,max:vToK(at),tm:setTimeout(()=>{if(P.cnt){P.cnt.tm=0;P.own=performance.now();YS.p.playVideo()}},Math.max(0,(wait+T-room-P.plat)*1000))}}
 function pGo(b,o={}){AC();pCntOff();const sp=spBar(),n=doc.bars.length;b=Math.max(0,Math.min(n-1,b));if(P.range)b=Math.max(P.range[0],Math.min(P.range[1],b));P.lead=o.lead!==false;P.end=false;P.at=b;P.hold=performance.now()+4000;P.touch=0;P.row=-1;pClear();P.last=null;
   if(pVid()){if(!YS.ready)return toast('영상을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요',true);if(playing)stop();pAB();const lead=o.lead===false?0:kToV((b+1)*sp)-kToV(b*sp);P.lead=lead?1:'q';P.from=(lead?b-1:b)*sp;const v0=Math.max(0,kToV(b*sp)-lead-pGap());pSk(v0);YS.p.setPlaybackRate(P.rate);YS.map=null;YS.next=null;ytCancel();if(lead&&kToV(b*sp)-lead-pGap()<0){if(YS.state===1||YS.state===3)YS.p.pauseVideo();if(YS.state!==5&&YS.state!==-1||v0>0)YS.p.seekTo(v0,true);pCount(b,v0,lead)}else{YS.p.seekTo(v0,true);YS.p.playVideo()}}
   else{ytPause();if(playing)stop();const from=P.range?P.range[0]:b,to=P.range?P.range[1]:n-1,all=P.range?b-from:0;
@@ -147,7 +154,7 @@ function pAB(){if(P.range&&pVid()){const sp=spBar();YS.A=Math.max(0,kToV(P.range
 const pRangeAt=(b,n)=>{const N=doc.bars.length,a=Math.max(0,Math.min(N-n,b));return [a,Math.min(N-1,a+n-1)]};
 function pSetRange(r){P.range=r;P.loop=r?r[1]-r[0]+1:0;pAB();pLoopUi();pUi()}
 function pLoop(n){const was=pPlaying();if(!n)pSetRange(null);else{pSetRange(pRangeAt(P.at,n));P.loop=n}if(was&&!pVid())pGo(P.at)}
-function pRate(r){P.rate=r;if(P.cnt)return pGo(P.at);if(pVid()&&YS.ready)YS.p.setPlaybackRate(r);else if(playing&&mode==='all')pbpm=doc.bpm*r;pUi()}
+function pRate(r){P.rate=r;if(P.cnt)return pGo(P.at);pAB();if(pVid()&&YS.ready)YS.p.setPlaybackRate(r);else if(playing&&mode==='all')pbpm=doc.bpm*r;pUi()}
 function pLevel(l){P.level=l;pKeep();pRender()}
 function pSrc(s){const was=pPlaying();pPause();P.src=s;pAB();pUi();if(was)pGo(P.at)}
 function pLoopUi(){if(P.bars)for(const [b,e] of P.bars)e.classList.toggle('lp',!!P.range&&b>=P.range[0]&&b<=P.range[1])}
@@ -155,7 +162,7 @@ const pRateT=r=>r===1?'원래 속도':Math.round(r*100)+'%';
 function pUi(){if(!P.on)return;const vid=pVid(),pl=pPlaying(),has=!!(cur&&cur.src==='yt'&&cur.yt);
   $('#playLabel').textContent=pl?'정지':'재생';$('#playIcon').innerHTML=pl?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M8 5v14l11-7z"/>';
   const press=(s,f)=>$$(s).forEach(b=>b.setAttribute('aria-pressed',f(b)));press('[data-prate]',b=>+b.dataset.prate===P.rate);press('[data-ploop]',b=>+b.dataset.ploop===P.loop);press('[data-plevel]',b=>b.dataset.plevel===P.level);press('[data-psize]',b=>(b.dataset.psize==='1')===P.big);press('[data-psrc]',b=>(b.dataset.psrc==='vid')===vid);
-  $('#pScoreSnd').checked=P.score;$('#pMixBox').hidden=!vid;$('#pWarn').hidden=!(has&&(!pSynced()||YS.fail));$('#pWarnT').textContent=YS.fail?'영상을 열 수 없어 드럼 소리로 연습합니다.':'영상과 악보의 박자가 아직 안 맞아서 드럼 소리로만 재생합니다.';$('#pWarnGo').hidden=!!YS.fail;$('#pWarnYt').hidden=!YS.fail;if(cur&&cur.yt)$('#pWarnYt').href='https://www.youtube.com/watch?v='+cur.yt;$('#pSrcBox').hidden=!pSynced()||!!YS.fail;
+  $('#pScoreSnd').checked=P.score;$('#pMixBox').hidden=!vid;$('#pWarn').hidden=!(has&&(!pSynced()||YS.fail));$('#pWarnT').textContent=YS.fail?(YS.why||'영상을 열 수 없어')+' 드럼 소리로 연습합니다.':'영상과 악보의 박자가 아직 안 맞아서 드럼 소리로만 재생합니다.';$('#pWarnGo').hidden=!!YS.fail;$('#pWarnYt').hidden=!YS.fail;if(cur&&cur.yt)$('#pWarnYt').href='https://www.youtube.com/watch?v='+cur.yt;$('#pSrcBox').hidden=!pSynced()||!!YS.fail;
   if($('#pLoopT'))$('#pLoopT').textContent=P.range?(P.range[0]===P.range[1]?`${P.range[0]+1}마디`:`${P.range[0]+1}–${P.range[1]+1}마디`)+' 반복 중':P.M?P.M.bars.length+'마디':'';if($('#pLoopT'))$('#pLoopT').className=P.range?'lpt':'';
   $('#qRate').textContent=P.rate===1?'원래 속도':'속도 '+Math.round(P.rate*100)+'%';$('#qLoop').textContent=P.range?`${P.range[0]+1}–${P.range[1]+1} 반복`:'반복 안 함';$('#qLevel').textContent=P.level==='easy'?'쉬운 악보':'원곡 악보';
   $('#qRate').classList.toggle('act',P.rate!==1);$('#qLoop').classList.toggle('act',!!P.range);
@@ -211,12 +218,12 @@ function pInit(){
   $('#navPrac').onclick=()=>{if(!cur){const f=library.find(x=>!x.deleted&&x.doc.bars.some(b=>b.length));return f?openScore(f,'prac'):toast('연습할 악보가 없습니다. 유튜브 링크로 악보를 먼저 만드세요',true)}if(curView!=='ed')show('ed');if(aiBusy()&&AI.sid===cur.id)return toast('악보를 만드는 중입니다');if(!doc.bars.some(b=>b.length))toast('음표가 없어 편집 화면을 열었습니다');setPrac(true)}}
 /* 영상 막대를 직접 옮겼을 때: 세던 것을 그만두고 옮긴 자리로 */
 function pMoved(){const c=!!P.cnt;pCntOff();P.lead=false;P.from=-1e9;P.sk=null;P.hold=0;P.pv=-1e9;P.touch=0;if(c)YS.p.playVideo()}
-function pSeek(b){pCntOff();P.lead=false;P.hold=performance.now()+900;P.touch=0;P.row=-1;pClear();P.last=null;P.at=b;if(pVid()&&YS.ready){if(YS.state!==5&&YS.state!==-1){const v=Math.max(0,kToV(b*spBar())+.01);pSk(v);YS.map=null;YS.next=null;ytCancel();YS.p.seekTo(v,true)} // 아직 안 튼 영상은 옮기면 저절로 재생되므로 자리만 바꾼다
+function pSeek(b){P.from=b*spBar();pCntOff();P.lead=false;P.hold=performance.now()+900;P.touch=0;P.row=-1;pClear();P.last=null;P.at=b;if(pVid()&&YS.ready){if(YS.state!==5&&YS.state!==-1){const v=Math.max(0,kToV(b*spBar())+.01);pSk(v);YS.map=null;YS.next=null;ytCancel();YS.p.seekTo(v,true)} // 아직 안 튼 영상은 옮기면 저절로 재생되므로 자리만 바꾼다
     const e=P.bars.get(b);e&&e.classList.add('on');P.last=b;P.row=Math.floor(b/P.per);pFollow(P.row)}{const e=P.bars.get(b);if(e)e.classList.add('on');P.last=b;P.row=Math.floor(b/P.per);pFollow(P.row);$('#tPos').textContent=`${b+1}마디`}}
 function pStep(d){const b=Math.max(0,Math.min(doc.bars.length-1,P.at+d));if(P.range){const l=P.loop;pSetRange(pRangeAt(b,l));P.loop=l}pPlaying()?pGo(b,{lead:false}):pSeek(b)}
 /* 유튜브 상태가 바뀔 때 index.html이 부른다 */
-function pYt(s){if(!P.on)return;if(s===1&&P.cnt&&!P.cnt.tm)P.cnt=null; // 영상이 실제로 움직이면 그때부터 영상 시간을 따른다
+function pYt(s){if(!P.on)return;if(s===1&&P.cnt&&!P.cnt.warm&&!P.cnt.tm)P.cnt=null; // 영상이 실제로 움직이면 그때부터 영상 시간을 따른다
   if(s===1&&P.src==='drum'){P.src='vid';pAB()}pUi()}
-function pYtRate(r){if(P.on&&pVid()){P.rate=r;pUi()}}
+function pYtRate(r){if(P.on&&pVid()){P.rate=r;pAB();pUi()}}
 /* 키보드: Space 재생, ← → 마디 이동, 1·2·3 속도 */
 function pKey(e){const k=e.key,f=document.activeElement;if(e.defaultPrevented||(f&&f.id==='vbar'&&/^Arrow/.test(k)))return;if(k===' '&&f&&f.closest('button,summary,a,[role=slider]'))return;if(k===' '){e.preventDefault();pToggle()}else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();pStep(k==='ArrowLeft'?-1:1)}else if(k==='1'||k==='2'||k==='3')pRate([.5,.75,1][k-1]);else if(k==='l'||k==='L')$('#qLoop').click();else if(k==='Escape')pSheetOpen(false)}
