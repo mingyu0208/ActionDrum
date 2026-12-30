@@ -89,29 +89,42 @@ function track(ev,dur,opt={}){const T=Math.ceil(dur*FPS)+4;if(ev.length<8)return
 /* ---- 5. 악보로 옮기기 ---- */
 /* 탐 높이: 타격 직후 새로 커진 60~420Hz 대역 가운데 가장 큰 곳 */
 function tomLane(F,f){const T=F.length/NB;let b=0,m=-1;for(let i=0;i<NB;i++){const h=BHZ[i];if(h<60||h>420)continue;let a=0,p=0;for(let k=1;k<=5;k++)a+=F[Math.min(T-1,f+k)*NB+i];for(let k=3;k<=6;k++)p+=F[Math.max(0,f-k)*NB+i];const d=a/5-p/4;if(d>m){m=d;b=h}}return b>160?'T1':b>108?'T2':'FT'}
-const CY={win:2,keep:1.6,soft:0,rd:1,lo:.25,occ:.4};
-/* 하이햇과 라이드는 같은 손으로 치므로 한 구간에는 보통 하나만 나온다. 주변 마디에서 더 확실한 쪽을 남기고,
-   라이드를 칠 때 2·4박에 밟는 페달 하이햇은 살린다 */
-function oneHand(out,sp,div,C){const W=new Map(),bar=e=>Math.floor(e.s/sp);for(const e of out)if(e.c==='HH'||e.c==='RD'){const w=W.get(bar(e))||{HH:0,RD:0};w[e.c]+=C.soft?e.p:Math.min(1.6,e.k);W.set(bar(e),w)}
-  const sum=b=>{let h=0,r=0;for(let d=-C.win;d<=C.win;d++){const w=W.get(b+d);if(w){const g=d?.6:1.4;h+=w.HH*g;r+=w.RD*g}}return h>=r*C.rd?'HH':'RD'},M=new Map(),dom=b=>{if(!M.has(b))M.set(b,sum(b));return M.get(b)};
-  const has=new Set(out.map(e=>e.s+e.c));for(let i=out.length-1;i>=0;i--){const e=out[i];if(e.c!=='HH'&&e.c!=='RD')continue;const b=bar(e),d=dom(b);if(e.c===d)continue;const q=((e.s%sp)+sp)%sp,pedal=e.c==='HH'&&q%div===0&&(q/div)%2===1,both=has.has(e.s+d);
-    if(both?!pedal:e.k<C.keep&&!pedal){if(!both&&e.k>=1){e.c=d;has.add(e.s+d)}else out.splice(i,1)}}}
-/* 애매한 타격은 앞뒤 두 마디의 같은 자리에 같은 악기가 있는지로 살리거나 버린다 */
-function compose(cand,th,tr,opt={},F){const tri=opt.tri??tr.tri,beats=opt.beats||4,sig=opt.sig||(tri?[beats*3,8]:[beats,4]),div=tri?6:4,sp=beats*div,p=tr.p+(opt.shift||0)/div;
-  const bt=tr.bt,n=[];for(const e of cand){const x=locate(bt,e.t)-p,g=tri?2:1;let s=Math.round(x*div/g)*g;if(opt.q===2&&!tri)s=Math.round(s/2)*2;n.push({s,c:e.c,p:e.p,f:e.f,k:e.p/th[CLS.indexOf(e.c)]})}
-  const at=new Map();for(const e of n){const k=e.s+e.c,o=at.get(k);if(!o||o.k<e.k)at.set(k,e)}
-  /* 규칙적으로 되풀이되는 심벌: 앞뒤 네 마디의 같은 자리에 절반 넘게 나오면 작게 들려도 살린다 */
-  const occ=(e,c)=>{let v=0,w=0;for(let d=-4;d<=4;d++){if(!d)continue;const g=Math.abs(d)<3?1:.6,o=at.get((e.s+d*sp)+c);w+=g;if(o&&o.k>=.8)v+=g}return v/w};
-  const out=[];for(const e of at.values()){if((e.c==='HH'||e.c==='RD')&&e.k<.5){if(e.k>=CY.lo&&occ(e,e.c)>=CY.occ)out.push(e);continue}let v=0,w=0;for(const d of [-2,-1,1,2]){const o=at.get((e.s+d*sp)+e.c);w++;if(o)v+=Math.min(1,o.k)}const need=1.12-.62*v/w;if(e.k>=need||((e.c==='HH'||e.c==='RD')&&occ(e,e.c)>=CY.occ))out.push(e)}
-  oneHand(out,sp,div,CY);
-  if(opt.cy)for(const e of out)if(e.c==='HH'||e.c==='RD')e.c=opt.cy;
-  if(!out.length)return null;let lo=1e9,hi=-1e9;for(const e of out){lo=Math.min(lo,e.s);hi=Math.max(hi,e.s)}
-  const b0=Math.floor((lo+1)/sp),nb=Math.min(opt.max||999,Math.floor(hi/sp)-b0+1),bars=Array.from({length:nb},()=>[]),cnt={};
-  for(const e of out){let s=Math.max(0,e.s-b0*sp);const b=Math.floor(s/sp);if(b>=nb)continue;const id=e.c==='TT'?(F?tomLane(F,e.f):'T2'):e.c;s%=sp;if(!bars[b].some(m=>m[0]===s&&m[1]===id)){bars[b].push([s,id]);cnt[id]=(cnt[id]||0)+1}}
-  for(const b of bars)b.sort((a,c)=>a[0]-c[0]);
+/* 드럼은 같은 리듬을 되풀이하므로, 비슷한 마디끼리 투표해 한 번만 튀어나온 음은 빼고 빠진 음은 채운다.
+   값은 MDB Drums(평가 전용, 재즈 제외 18곡)를 반으로 나눠 한쪽에서 고르고 다른 쪽에서 확인했다 */
+const CY={win:24,top:8,own:1.4,pow:6,min:.45,snap:.45,offH:.15,sdw:.22,crw:.3,tto:.2,sw:2.5,stdy:.2,fg:.2,fn:.7,th:{BD:.8,SD:.98,HC:.72,CR:1,TT:.95}},LN=['BD','SD','HC','CR','TT'],LW={BD:1,SD:1,HC:.45,CR:0,TT:.5};
+function compose(cand,th,tr,opt={},F){const tri=opt.tri??tr.tri,beats=opt.beats||4,sig=opt.sig||(tri?[beats*3,8]:[beats,4]),div=tri?6:4,sp=beats*div,p=tr.p+(opt.shift||0)/div,bt=tr.bt,C=CY,cell=new Map();
+  let lo=1e9,hi=-1e9;for(const e of cand){const x=locate(bt,e.t)-p,g=tri?2:1,s=Math.round(x*div/g)*g,k=e.p/th[CLS.indexOf(e.c)],c=e.c==='HH'||e.c==='RD'?'HC':e.c,o=cell.get(s+c)||{s,c,k:0,h:0,r:0,f:e.f};
+    if(k>o.k){o.k=k;o.f=e.f}if(e.c==='HH')o.h=Math.max(o.h,k);if(e.c==='RD')o.r=Math.max(o.r,k);cell.set(s+c,o);if(k>=1){lo=Math.min(lo,s);hi=Math.max(hi,s)}}
+  if(hi<lo)return null;const b0=Math.floor((lo+1)/sp),nb=Math.min(opt.max||999,Math.floor(hi/sp)-b0+1),V=Array.from({length:nb},()=>Object.fromEntries(LN.map(c=>[c,new Float32Array(sp)]))),fr=new Map();
+  for(const o of cell.values()){let s=o.s-b0*sp;if(s===-1&&o.k>=1)s=0;const b=Math.floor(s/sp);if(s<0||b>=nb)continue;const q=s%sp,v=Math.min(1.4,o.k);if(v>V[b][o.c][q]){V[b][o.c][q]=v;if(o.c==='TT')fr.set(s,o.f)}}
+  /* 비슷한 마디 찾기 → 그 마디들과의 가중 평균 */
+  const norm=V.map(v=>{let s=0;for(const c in LW)for(const x of v[c])s+=LW[c]*x*x;return Math.sqrt(s)+1e-6}),sim=(a,b)=>{let s=0;for(const c in LW)if(LW[c]){const x=V[a][c],y=V[b][c];for(let i=0;i<sp;i++)s+=LW[c]*x[i]*y[i]}return s/norm[a]/norm[b]};
+  const post=V.map((v,a)=>{const L=[];for(let b=Math.max(0,a-C.win);b<=Math.min(nb-1,a+C.win);b++)if(b!==a){const s=sim(a,b);if(s>C.min)L.push([s*(1-.004*Math.abs(a-b)),b])}
+    const N=L.sort((x,y)=>y[0]-x[0]).slice(0,C.top).map(([s,b])=>[Math.pow(s,C.pow),b]),w=N.reduce((s,n)=>s+n[0],C.own);
+    return Object.fromEntries(LN.map(c=>[c,v[c].map((x,i)=>N.reduce((s,n)=>s+n[0]*V[n[1]][c][i],C.own*x)/w)]))});
+  /* 스네어가 주로 2·4박에 오는 곡이면 다른 자리의 스네어는 더 확실할 때만 적는다 */
+  const back=i=>i%div===0&&(beats===3?i>0:(i/div)%2===1);let sb=0,sa=0;for(const v of post)v.SD.forEach((x,i)=>{if(x>=C.th.SD){sa++;if(back(i))sb++}});const steady=sa>0&&sb/sa>=C.stdy,ts=steady?C.th.SD:.85,busy=v=>v.HC.reduce((a,x)=>a+(x>.6?1:0),0)>=beats;
+  const bars=V.map((v,b)=>{const u=post[b],r=[],tt=C.th.TT+(busy(u)?C.tto:0);for(let i=0;i<sp;i++){const odd=tri?i%6===2:i%2===1,cr=v.CR[i]+(i?-C.crw-(v.BD[i]<.6&&v.SD[i]<.6?.3:0):C.crw)>=C.th.CR&&v.CR[i]>.7;
+      if(u.BD[i]>=C.th.BD)r.push([i,'BD']);if(u.SD[i]-(steady&&!back(i)?C.sdw:0)>=ts)r.push([i,'SD']);if(cr)r.push([i,'CR']);else if(u.HC[i]-(odd?C.offH:0)>=C.th.HC)r.push([i,'HC']);if(v.TT[i]>=tt)r.push([i,'TT'])}return r});
+  /* 8분으로 고르게 치는 하이햇이면 작게 들린 빈칸도 채운다 */
+  bars.forEach((b,i)=>{const G=[];for(let q=0;q<sp;q++)if(tri?q%6===0||q%6===4:q%2===0)G.push(q);const h=G.filter(q=>b.some(n=>n[0]===q&&(n[1]==='HC'||n[1]==='CR')));
+    if(h.length>=G.length*C.fn&&h.length<G.length&&!b.some(n=>n[1]==='TT'))for(const q of G)if(!h.includes(q)&&post[i].HC[q]>=C.fg)b.push([q,'HC']);b.sort((x,y)=>x[0]-y[0]||LN.indexOf(x[1])-LN.indexOf(y[1]))});
+  /* 자주 나오는 마디와 몇 음만 애매하게 다르면 그 모양을 따른다 */
+  const own=n=>n[1]==='CR'||n[1]==='TT',key=b=>JSON.stringify(b.filter(n=>!own(n)));
+  for(let it=0;it<2;it++){const cnt=new Map();for(const b of bars)cnt.set(key(b),(cnt.get(key(b))||0)+1);
+    bars.forEach((b,i)=>{if(b.some(n=>n[1]==='TT'))return;const k=key(b),me=cnt.get(k)||0,A=new Set(JSON.parse(k).map(String));let best=null;
+      for(let j=Math.max(0,i-C.win);j<=Math.min(nb-1,i+C.win);j++){const kj=key(bars[j]),cj=cnt.get(kj)||0;if(kj===k||cj<=me||cj<2)continue;const B=new Set(JSON.parse(kj).map(String));let cost=-.03*Math.min(6,cj-me);
+        for(const x of A)if(!B.has(x)){const [q,c]=x.split(',');cost+=Math.max(0,post[i][c][q]-C.th[c]+.12)}for(const x of B)if(!A.has(x)){const [q,c]=x.split(',');cost+=Math.max(0,C.th[c]-post[i][c][q]+.02)}
+        if(cost<C.snap&&(!best||cost<best[0]))best=[cost,kj]}
+      if(best){const cr=b.filter(own);bars[i]=[...JSON.parse(best[1]).filter(n=>!(n[1]==='HC'&&cr.some(m=>m[0]===n[0]))),...cr]}})}
+  /* 하이햇·라이드는 같은 손이므로 한 구간에 하나만. 바꿀 때마다 벌점을 주어 마디마다 오락가락하지 않게 한다 */
+  const hr=V.map(()=>[0,0]);for(const o of cell.values())if(o.c==='HC'&&o.k>=.6){const b=Math.floor((o.s-b0*sp)/sp);if(b>=0&&b<nb){hr[b][0]+=Math.min(1.3,o.h);hr[b][1]+=Math.min(1.3,o.r)}}
+  let a=0,z=0;const bk=hr.map(([h,r])=>{const n=h+r||1,g=2*Math.min(1,n/4)/n,A=Math.max(a,z-C.sw),Z=Math.max(z,a-C.sw),m=[a>=z-C.sw,z>=a-C.sw];a=A+h*g;z=Z+r*g;return m}),lane=Array(nb);let now=a>=z?0:1;for(let i=nb-1;i>=0;i--){lane[i]=opt.cy||(now?'RD':'HH');if(!bk[i][now])now=1-now}
+  const cnt={},out=bars.map((b,i)=>b.map(([q,c])=>{const id=c==='HC'?lane[i]:c==='TT'?(F?tomLane(F,fr.get(i*sp+q)):'T2'):c;cnt[id]=(cnt[id]||0)+1;return [q,id]}).sort((x,y)=>x[0]-y[0]));
+  let cut=0;while(cut<out.length-2&&out[cut].length<2)cut++;while(out.length>cut+1&&!out[out.length-1].length)out.pop(); // 연주 전 잡음 한 번뿐인 마디와 뒤의 빈 마디는 뺀다
+  out.splice(0,cut);if(!out.some(b=>b.length))return null;
   const tAt=x=>{const i=Math.floor(x),l=bt.length;if(i<0)return bt[0]+x*(bt[1]-bt[0]);if(i>=l-1)return bt[l-1]+(x-l+1)*(bt[l-1]-bt[l-2]);return bt[i]+(x-i)*(bt[i+1]-bt[i])};
-  const times=Array.from({length:nb+1},(_,b)=>+tAt((b+b0)*beats+p).toFixed(3));
-  return {sig,bars,cnt,times,bpm:Math.round(tr.bpm*10)/10}}
+  return {sig,bars:out,cnt,times:Array.from({length:out.length+1},(_,b)=>+tAt((b+b0+cut)*beats+p).toFixed(3)),bpm:Math.round(tr.bpm*10)/10}}
 /* 후보 타격 전체 → 악보. sens 1(적게)~3(많이), mul: 박 길이 두 배/절반 */
 function make(cand,dur,opt={},F){const k=[1.35,1,.72][(opt.sens||2)-1],th=NET.th.map(x=>Math.min(.95,x*k)),strong=cand.filter(e=>e.p>=th[CLS.indexOf(e.c)]);
   if(strong.length<8)return {err:'드럼 소리를 거의 찾지 못했습니다'};const o={...opt,beats:opt.beats||4};const tr=track(strong,dur,o);if(!tr)return {err:'박자를 찾지 못했습니다'};
